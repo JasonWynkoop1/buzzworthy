@@ -1,29 +1,38 @@
-/* Buzzworthy look, matching the Apple TV app: a night-time game stage with ink
-   background, six bright color blocks (one per board column), chunky Unbounded
-   type for names and money, and friendly Outfit type for everything else. */
+/* Locally hosted variable fonts keep the same stage typography offline. */
+@font-face {
+  font-family: 'Outfit'; src: url('/fonts/outfit-latin-wght-normal.woff2') format('woff2');
+  font-style: normal; font-weight: 100 900; font-display: swap;
+}
+@font-face {
+  font-family: 'Unbounded'; src: url('/fonts/unbounded-latin-wght-normal.woff2') format('woff2');
+  font-style: normal; font-weight: 200 900; font-display: swap;
+}
+/* Studio / shared design system: room displays and phone controllers. */
 :root {
-  --bg: #0e0f1a;
-  --bg2: #151729;
-  --panel: #1c1f36;
-  --panel2: #272b4a;
-  --line: rgba(255, 255, 255, 0.10);
-  --text: #f6f4ee;
-  --muted: #9fa3c2;
-  --ink: #0e0f1a;
-  --hot: #ff5a5f;
-  --sun: #ffd23f;
-  --cool: #3abeff;
-  --good: #3ddc97;
-  --bad: #ff5a5f;
-  --c0: #ff5a5f;
-  --c1: #ff9f1c;
-  --c2: #ffd23f;
-  --c3: #3ddc97;
-  --c4: #3abeff;
-  --c5: #b388ff;
-  --tile1: #272b4a;
-  --tile2: #1c1f36;
-  --display: 'Unbounded', system-ui, sans-serif;
+  color-scheme: dark;
+  --bg: #080b19;
+  --bg2: #11142a;
+  --panel: #171d37;
+  --panel2: #252849;
+  --line: rgba(177, 189, 240, .22);
+  --text: #f7f5ff;
+  --muted: #b4bcda;
+  --ink: #101325;
+  --hot: #85ffe3;
+  --sun: #ffda87;
+  --cool: #9ab9ff;
+  --good: #85ffe3;
+  --bad: #ff9ba9;
+  --c0: #a2b7ff;
+  --c1: #b0a2ff;
+  --c2: #ffda87;
+  --c3: #91e7dc;
+  --c4: #94cfff;
+  --c5: #d7adff;
+  --tile1: #1e294a;
+  --tile2: #121a31;
+  --display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
+  --studio-shadow: 0 24px 70px rgba(2, 4, 13, .5);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -31,38 +40,40 @@ body {
   font-family: 'Outfit', system-ui, sans-serif;
   color: var(--text);
   background:
-    radial-gradient(900px circle at 5% 0%, rgba(179, 136, 255, 0.20), transparent 70%),
-    radial-gradient(900px circle at 100% 100%, rgba(58, 190, 255, 0.14), transparent 70%),
-    radial-gradient(rgba(255, 255, 255, 0.05) 1.5px, transparent 1.6px) 0 0 / 44px 44px,
+    radial-gradient(ellipse at 5% 0%, #252c5e, transparent 55%),
+    radial-gradient(ellipse at 98% 100%, #302050, transparent 60%),
     var(--bg);
-  background-attachment: fixed;
   background-color: var(--bg);
   -webkit-tap-highlight-color: transparent;
 }
 button {
   font: inherit;
   font-weight: 800;
-  border: 0;
-  border-radius: 14px;
+  border: 1px solid transparent;
+  border-radius: 12px;
   padding: 14px 20px;
   background: var(--sun);
   color: var(--ink);
   cursor: pointer;
+  touch-action: manipulation;
 }
-button.ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--line); font-weight: 600; }
-button:disabled { opacity: .4; }
+button.ghost { background: var(--panel2); color: var(--text); border-color: var(--line); font-weight: 650; }
+button:not(:disabled):active { filter: brightness(1.12); }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--good); outline-offset: 3px; }
 input {
   font: inherit;
   font-size: 20px;
   width: 100%;
   padding: 14px 16px;
-  border-radius: 14px;
-  border: 2px solid var(--line);
-  background: rgba(0,0,0,.3);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #0c1124;
   color: var(--text);
-  outline: none;
 }
-input:focus { border-color: var(--sun); }
-/* Wordmark: BUZZ in yellow, WORTHY in white. */
-.wm { font-family: var(--display); font-weight: 900; letter-spacing: .01em; line-height: .95; }
+input:focus { border-color: var(--good); }
+.wm { font-family: var(--display); font-weight: 900; letter-spacing: -.04em; line-height: .95; }
 .wm i { font-style: normal; color: var(--sun); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

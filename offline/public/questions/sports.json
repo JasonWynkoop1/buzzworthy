@@ -72,7 +72,7 @@
    "name": "Soccer",
    "clues": [
     {
-     "q": "Only this player may handle the ball inside the penalty area.",
+     "q": "This is the only soccer player who can legally catch an opponent’s shot with their hands inside their own penalty area.",
      "a": "Goalkeeper",
      "alt": [
       "goalie",
@@ -84,7 +84,7 @@
      "a": "Argentina"
     },
     {
-     "q": "The 2026 World Cup is hosted by the U.S., Mexico, and this country.",
+     "q": "The 2026 men’s FIFA World Cup was co-hosted by the U.S., Mexico, and this country.",
      "a": "Canada"
     },
     {
@@ -217,7 +217,7 @@
      ]
     },
     {
-     "q": "Each team has this many players on the ice, including the goalie.",
+     "q": "At full strength in regulation ice hockey, each team has this many players on the ice, including the goalie.",
      "a": "6"
     },
     {

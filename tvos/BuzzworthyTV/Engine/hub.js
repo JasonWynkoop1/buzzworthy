@@ -55,7 +55,14 @@ var Hub = (function () {
     if (!game) return;
     fetchArchive();
     __native.state(JSON.stringify(game.view('tv')));
-    online.forEach(sendState);
+    online.forEach(function (pid) {
+      if (known(pid)) sendState(pid);
+      else {
+        online.delete(pid);
+        lastSeen.delete(pid);
+        send(pid, 'state', { me: null });
+      }
+    });
   }
   function seen(pid) {
     lastSeen.set(pid, Date.now());
@@ -69,7 +76,7 @@ var Hub = (function () {
     if (!game) return;
     var now = Date.now();
     Array.from(online).forEach(function (pid) {
-      if (!known(pid)) { online.delete(pid); return; }
+      if (!known(pid)) return; // flush notifies removed players
       if (now - (lastSeen.get(pid) || 0) > 12000) {
         online.delete(pid);
         game.setConnected(pid, -1);

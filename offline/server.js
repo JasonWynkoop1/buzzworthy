@@ -73,7 +73,9 @@ setInterval(() => {
 // ---------- helpers ----------
 function lanAddresses() {
   const out = [];
-  for (const list of Object.values(os.networkInterfaces())) {
+  let interfaces;
+  try { interfaces = os.networkInterfaces(); } catch { return out; }
+  for (const list of Object.values(interfaces)) {
     for (const a of list || []) if (a.family === 'IPv4' && !a.internal) out.push(a.address);
   }
   // Prefer typical home network ranges.
@@ -100,7 +102,7 @@ function readBody(req) {
   });
 }
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
 
 function serveFile(res, file) {
   const full = path.join(PUBLIC, file);

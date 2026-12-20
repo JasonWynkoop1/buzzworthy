@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Buzzworthy</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 <style>
   body { overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
@@ -154,11 +152,32 @@
   .unlock { position: fixed; left: 50%; top: 8vh; transform: translateX(-50%); z-index: 8; font-size: 2.2vh; padding: 1.2vh 2vw; border-radius: 4vh; box-shadow: 0 1vh 4vh rgba(0,0,0,.5); animation: pulse .8s infinite alternate; display: none; }
   .conn { position: fixed; top: 0; left: 50%; transform: translateX(-50%); background: var(--bad); color: #fff; padding: .5vh 2vw; border-radius: 0 0 1vh 1vh; font-weight: 600; display: none; z-index: 9; }
 </style>
+<link rel="stylesheet" href="/studio.css">
 </head>
-<body>
+<body class="studio" data-phase="setup">
+<div class="studio-rig" aria-hidden="true">
+  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="light-rig" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox">
+        <stop stop-color="#8c9aff" stop-opacity=".7"/><stop offset="1" stop-color="#8c9aff" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="floor-rig" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox">
+        <stop stop-color="#b199ff" stop-opacity=".025"/><stop offset="1" stop-color="#b199ff" stop-opacity=".19"/>
+      </linearGradient>
+    </defs>
+    <path class="beam" fill="url(#light-rig)" d="M 220 0 H 325 L 720 780 H 55 Z"/>
+    <path class="beam beam-b" fill="url(#light-rig)" d="M 1275 0 H 1370 L 1545 780 H 840 Z"/>
+    <g stroke="url(#floor-rig)" stroke-width="1.5" fill="none">
+      <path d="M800 558L-450 900 M800 558L-145 900 M800 558L190 900 M800 558L485 900 M800 558L800 900 M800 558L1115 900 M800 558L1410 900 M800 558L1745 900 M800 558L2050 900"/>
+      <path d="M0 628H1600 M0 655H1600 M0 690H1600 M0 733H1600 M0 787H1600 M0 852H1600"/>
+    </g>
+    <path d="M0 96H214L263 145H513 M1600 96H1386L1337 145H1087 M0 804H99L160 865H469 M1600 804H1501L1440 865H1131" stroke="#a2b7ff" stroke-opacity=".31" fill="none"/>
+  </svg>
+</div>
 <div class="conn" id="conn">Reconnecting to the game server...</div>
 <header>
-  <div class="wm"><i>BUZZ</i>WORTHY</div>
+  <div class="wm"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#ffda87"/><path d="M19 5 8 18h7l-2 9 11-13h-7z" fill="#101325"/></svg><span><i>BUZZ</i>WORTHY</span></div>
+  <div class="studio-label">Studio Series</div>
   <div class="roundtag" id="roundtag" style="display:none"></div>
   <div class="joininfo" id="joininfo"></div>
 </header>
@@ -178,6 +197,7 @@
 <script src="/engine/judge.js"></script>
 <script src="/engine/game.js"></script>
 <script src="/engine/rules.js"></script>
+<script src="/archive.js"></script>
 <script src="/cloud.js"></script>
 <script src="/common.js"></script>
 <script>
@@ -194,8 +214,17 @@ async function init() {
   room = (params.get('room') || '').toUpperCase();
   tvKey = room && localStorage.getItem('bw-tv-' + room);
   if (!room || !tvKey || BW.cloud) {
-    const r = await BW.post('/api/create', {});
-    room = r.code; tvKey = r.tvKey;
+    const main = document.getElementById('main');
+    main.innerHTML = '<div class="splash"><div class="sub" role="status">Getting your game ready…</div></div>';
+    try {
+      const r = await BW.post('/api/create', {});
+      if (!r || r.error || !r.code || !r.tvKey) throw new Error('Room setup failed.');
+      room = r.code; tvKey = r.tvKey;
+    } catch (e) {
+      main.innerHTML = '<div class="splash"><div class="sub" role="alert">Could not create a room. Check the connection and try again.</div><button id="retry-room">Try again</button></div>';
+      document.getElementById('retry-room').onclick = () => location.reload();
+      return;
+    }
     try { localStorage.setItem('bw-tv-' + room, tvKey); } catch (e) {}
     history.replaceState(null, '', '/?room=' + room);
   }
@@ -292,6 +321,7 @@ function showReactions(s) {
 
 function render() {
   const s = S;
+  document.body.dataset.phase = s.phase;
   document.getElementById('joininfo').innerHTML = s.phase === 'lobby' ? '' :
     `Join at <span>${BW.esc(joinUrl.replace(/^https?:\/\//, '').replace(/\?.*$/, ''))}</span> <b>${s.code}</b>`;
   const tag = document.getElementById('roundtag');
@@ -345,7 +375,7 @@ document.addEventListener('click', (e) => {
   if (t && S.phase === 'board') { const [ci, ri] = t.dataset.pick.split(','); act('pick', { ci, ri }); }
 });
 document.addEventListener('keydown', (e) => {
-  if (!S) return;
+  if (!S || e.target.closest?.('button, input, textarea, select')) return;
   const k = e.key.toLowerCase();
   if (k === 's' && S.phase === 'lobby') act('start');
   if (k === 'k') act('skip');
@@ -362,22 +392,20 @@ function renderLobby(m) {
   if (!m.querySelector('.lobby')) {
     m.innerHTML = `
       <div class="lobby">
-        <div>
+        <div class="hero">
+          <div class="studio-kicker">Game night · Players wanted</div>
           <div class="wm"><i>BUZZ</i><br>WORTHY</div>
-          <div class="tag">The trivia showdown where your phone is the buzzer.</div>
-          <div class="steps">
-            <div><b>1.</b> Scan the code with your phone camera</div>
-            <div><b>2.</b> Type your name and join</div>
-            <div id="hostline"></div>
-          </div>
+          <div class="tag">The big board is on TV. The buzzer is in your hand.</div>
+          <div class="steps"><div id="hostline"></div></div>
           <div class="roster" id="roster"></div>
           <div class="packs" id="packs"></div>
         </div>
         <div class="joinbox">
-          <div class="eyebrow">Scan to join</div>
+          <div class="eyebrow">Join on your phone</div>
           <div id="qr"></div>
-          <div class="url">or go to <b>${BW.esc(joinUrl.replace(/^https?:\/\//, '').replace(/\?.*$/, ''))}</b> and enter</div>
-          <div class="codetiles">${[...S.code].map((ch, i) => `<span style="background:${COLS[[0, 2, 3, 4][i % 4]]}">${ch}</span>`).join('')}</div>
+          <div class="url">Scan with your camera or open <b>${BW.esc(joinUrl.replace(/^https?:\/\//, '').replace(/\?.*$/, ''))}</b></div>
+          <div class="code-label">Room code</div>
+          <div class="codetiles">${[...S.code].map((ch) => `<span>${ch}</span>`).join('')}</div>
         </div>
       </div>`;
     try {
@@ -388,8 +416,8 @@ function renderLobby(m) {
     } catch (e) { document.getElementById('qr').style.display = 'none'; }
   }
   document.getElementById('hostline').innerHTML = S.hostMode
-    ? `<b>3.</b> Host: <span style="color:var(--sun)">${BW.esc(S.hostName)}</span> &#127908; Players answer out loud${S.answerTime ? ` within ${S.answerTime} seconds` : ''}.`
-    : '<b>3.</b> Want a host? They tap <i>Join as the host</i>. Otherwise players type answers.';
+    ? `<b>Host:</b> <span style="color:var(--sun)">${BW.esc(S.hostName)}</span> &#127908; Players answer out loud${S.answerTime ? ` within ${S.answerTime} seconds` : ''}.`
+    : '<b>Want a host?</b> They tap <i>Join as the host</i>. Otherwise players type answers.';
   m.querySelector('.lobby').classList.toggle('building', !!S.draft);
   document.getElementById('packs').innerHTML = eraRow() + (S.draft ? draftHtml() : packsHtml());
   document.getElementById('roster').innerHTML = S.players.length
@@ -432,7 +460,7 @@ function renderBoard(m) {
       ${S.board.map((c, ci) => `<div class="cat" style="--col:${COLS[ci]}">${BW.esc(c.name)}</div>`).join('')}
       ${[0, 1, 2, 3, 4].map((ri) => S.board.map((c, ci) => {
         const cl = c.clues[ri];
-        return `<div class="tile ${cl.used ? 'used' : ''}" style="--col:${COLS[ci]};--d:${ri * 6 + ci}" data-pick="${ci},${ri}">${cl.used ? '' : '$' + cl.value}</div>`;
+        return `<button type="button" class="tile ${cl.used ? 'used' : ''}" style="--col:${COLS[ci]};--d:${ri * 6 + ci}" data-pick="${ci},${ri}" aria-label="${BW.esc(c.name)}, ${BW.money(cl.value)}${cl.used ? ', played' : ''}" ${cl.used ? 'disabled' : ''}>${cl.used ? '' : BW.money(cl.value)}</button>`;
       }).join('')).join('')}
     </div>
     <div class="caption"><b>${pname(S.controllerId)}</b>, ${S.hostMode ? `tell ${BW.esc(S.hostName || 'the host')} your pick: a category and an amount.` : 'pick a clue on your phone.'}</div>`;
@@ -499,7 +527,7 @@ function renderClue(m) {
   m.innerHTML = `
     <div class="clue" style="--accent:${accent}">
       <div class="meta"><span class="cname">${BW.esc(c.cat)}</span><span class="v">${c.dd ? 'DAILY DOUBLE' : '$' + c.value}</span></div>
-      <div class="q">${BW.esc(c.q)}</div>
+      <div class="q ${c.q.length > 170 ? 'long' : ''}">${BW.esc(c.q)}</div>
       <div class="bottom">${status}${showTimer ? ring() : ''}</div>
     </div>`;
 }
@@ -536,7 +564,8 @@ function chipsLine(ids, done, icon) {
 function renderFinalWager(m) {
   const f = S.final;
   m.innerHTML = `<div class="splash">
-    <div class="eyebrow" style="color:var(--sun)">Final Showdown</div>
+    <div class="phase-sigil" aria-hidden="true"><span>◆</span></div>
+    <div class="eyebrow phase-headline">Final Showdown</div>
     <div class="sub">The category is</div>
     <div class="big" style="font-size:8vh;color:var(--sun)">${BW.esc(f.category)}</div>
     <div class="sub">Place your wager on your phone.</div>
@@ -549,7 +578,7 @@ function renderFinalAnswer(m) {
   m.innerHTML = `
     <div class="clue" style="--accent:var(--sun)">
       <div class="meta"><span class="cname">${BW.esc(f.category)}</span><span class="v">FINAL</span></div>
-      <div class="q">${BW.esc(f.q)}</div>
+      <div class="q ${f.q.length > 170 ? 'long' : ''}">${BW.esc(f.q)}</div>
       <div class="bottom"><div class="status" style="font-size:2.4vh">${chipsLine(f.eligible, f.answered, '&#128274;')}</div>${ring()}</div>
     </div>`;
 }
@@ -594,7 +623,7 @@ function renderGameOver(m) {
   confetti();
   m.innerHTML = `<div class="splash" style="gap:1.6vh">
     <div class="eyebrow" style="color:var(--sun)">${champs.length > 1 ? "It's a tie! Tonight's champions" : "Tonight's champion"}</div>
-    <div class="big" style="font-size:${champs.length > 1 ? 8 : 11}vh">${sorted.length ? names : 'Nobody!'}</div>
+    <div class="big champion" style="font-size:${champs.length > 1 ? 8 : 11}vh">${sorted.length ? names : 'Nobody!'}</div>
     ${S.final && S.final.answer ? `<div class="sub">The final answer was <b>${BW.esc(S.final.answer)}</b></div>` : ''}
     ${awards ? `<div class="awards">${awards}</div>` : ''}
     ${standings()}

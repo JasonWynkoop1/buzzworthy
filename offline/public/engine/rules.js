@@ -58,9 +58,9 @@ function act(game, role, pid, body) {
     case 'endRound': g.endRound(); break;
     case 'playAgain': g.playAgain(); break;
     case 'kick': {
-      // The TV can remove anyone. The captain or host can tidy up the lobby (not themselves).
+      // Removing a player during a game would invalidate pending wagers and answers.
       const target = String(body.targetPid || body.pid || '');
-      if (role !== 'tv' && (g.phase !== 'lobby' || target === pid)) return { error: 'You can only remove players before the game starts.' };
+      if (g.phase !== 'lobby' || (role !== 'tv' && target === pid)) return { error: 'You can only remove players before the game starts.' };
       g.kick(target);
       break;
     }

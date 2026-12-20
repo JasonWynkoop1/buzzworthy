@@ -27,7 +27,7 @@ struct ContentView: View {
                         .font(Theme.body(24, .semibold))
                         .foregroundColor(Theme.ink)
                         .padding(.horizontal, 28).padding(.vertical, 10)
-                        .background(Capsule().fill(Theme.coral))
+                        .background(Capsule().fill(Theme.yellow))
                     Spacer()
                 }
             }
@@ -104,7 +104,10 @@ struct Header: View {
 
     var body: some View {
         HStack(spacing: 24) {
-            Wordmark(size: 30)
+            HStack(spacing: 12) {
+                Capsule().fill(Theme.yellow).frame(width: 5, height: 32).accessibilityHidden(true)
+                Wordmark(size: 30)
+            }
             if let label = roundLabel {
                 Eyebrow(text: label, color: Theme.text, size: 18)
                     .padding(.horizontal, 18).padding(.vertical, 8)
@@ -119,7 +122,10 @@ struct Header: View {
                 .foregroundColor(Theme.ink)
                 .padding(.horizontal, 18).padding(.vertical, 6)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Theme.yellow))
+                .accessibilityLabel("Room code \(s.code.map(String.init).joined(separator: " "))")
         }
+        .padding(.bottom, 12)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1).accessibilityHidden(true) }
     }
 }
 
@@ -151,6 +157,7 @@ struct ScoreChip: View {
 
     var body: some View {
         let c = Color(hex: p.color)
+        let key = buzzed ? Theme.mint : picking ? Theme.yellow : Theme.line
         HStack(spacing: 14) {
             Avatar(name: p.name, color: c, size: compact ? 44 : 54)
             VStack(alignment: .leading, spacing: 0) {
@@ -159,16 +166,17 @@ struct ScoreChip: View {
                     .font(Theme.display(compact ? 24 : 30))
                     .foregroundColor(p.score < 0 ? Theme.bad : Theme.text)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.65)
             }
         }
         .padding(.leading, 14).padding(.trailing, compact ? 20 : 28).padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: 22).fill(buzzed ? c.opacity(0.28) : Theme.surface))
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(picking || buzzed ? c : Theme.line, lineWidth: picking || buzzed ? 4 : 1))
+        .background(RoundedRectangle(cornerRadius: 18).fill(buzzed ? Theme.mint.opacity(0.17) : Theme.surface))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(key, lineWidth: picking || buzzed ? 2.5 : 1))
         .overlay(alignment: .top) {
             if picking {
                 Eyebrow(text: "Picking", color: Theme.ink, size: 13)
                     .padding(.horizontal, 12).padding(.vertical, 4)
-                    .background(Capsule().fill(c))
+                    .background(Capsule().fill(Theme.yellow))
                     .offset(y: -13)
             }
         }
@@ -185,6 +193,9 @@ struct ScoreChip: View {
         .scaleEffect(buzzed ? 1.1 : 1)
         .offset(y: buzzed ? -10 : 0)
         .animation(.spring(response: 0.3), value: buzzed)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(p.name), \(money(p.score))")
+        .accessibilityValue(buzzed ? "Answering" : picking ? "Picking" : p.connected ? "Connected" : "Disconnected")
     }
 }
 

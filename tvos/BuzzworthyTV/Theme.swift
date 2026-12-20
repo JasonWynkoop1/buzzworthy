@@ -3,26 +3,25 @@ import UIKit
 import CoreText
 import CoreImage.CIFilterBuiltins
 
-// Look: a night-time game stage. Ink background, six bright color blocks
-// (one per board column), chunky wide display type for names and money,
-// a friendly geometric face for clues and labels.
+// Warm gold headlines, a deep navy studio, and aqua for live play.
 enum Theme {
-    static let ink = Color(hex: "#0E0F1A")
-    static let stage = Color(hex: "#151729")
-    static let surface = Color(hex: "#1C1F36")
-    static let surface2 = Color(hex: "#272B4A")
-    static let line = Color.white.opacity(0.10)
-    static let text = Color(hex: "#F6F4EE")
-    static let muted = Color(hex: "#9FA3C2")
-    static let yellow = Color(hex: "#FFD23F")
-    static let coral = Color(hex: "#FF5A5F")
-    static let mint = Color(hex: "#3DDC97")
+    static let ink = Color(hex: "#0B0E1C")
+    static let stage = Color(hex: "#191831")
+    static let surface = Color(hex: "#181E36")
+    static let surface2 = Color(hex: "#272D4C")
+    static let line = Color.white.opacity(0.15)
+    static let text = Color(hex: "#F9F2E5")
+    static let muted = Color(hex: "#B7BDD3")
+    static let yellow = Color(hex: "#F1CB85")
+    static let coral = Color(hex: "#FF8EAA")
+    static let mint = Color(hex: "#82E4DA")
     static let good = mint
     static let bad = coral
 
-    /// One color per board column.
-    static let columns: [Color] = ["#FF5A5F", "#FF9F1C", "#FFD23F", "#3DDC97", "#3ABEFF", "#B388FF"].map { Color(hex: $0) }
+    /// Quiet category keys; clue values stay gold on all six columns.
+    static let columns: [Color] = ["#AFA4F7", "#F1CB85", "#A3C9F2", "#85D1BC", "#99AFED", "#C5ABDE"].map { Color(hex: $0) }
     static func column(_ i: Int) -> Color { columns[((i % columns.count) + columns.count) % columns.count] }
+    static let panelGradient = LinearGradient(colors: [surface2, surface, ink], startPoint: .topLeading, endPoint: .bottomTrailing)
 
     private static let fontsLoaded: Bool = {
         for name in ["Unbounded-Black", "Unbounded-Bold", "Outfit-Regular", "Outfit-SemiBold", "Outfit-ExtraBold"] {
@@ -65,27 +64,30 @@ extension Color {
     }
 }
 
-/// The stage behind every screen: ink, two soft colored lights, a faint dot grid.
+/// A quiet studio backdrop with a single cool key light and a warm edge light.
 struct StageBackground: View {
     var body: some View {
         ZStack {
-            Theme.ink
-            RadialGradient(colors: [Theme.column(5).opacity(0.22), .clear], center: UnitPoint(x: 0.05, y: 0), startRadius: 0, endRadius: 900)
-            RadialGradient(colors: [Theme.column(4).opacity(0.16), .clear], center: UnitPoint(x: 1, y: 1), startRadius: 0, endRadius: 900)
-            Canvas { ctx, size in
-                let step: CGFloat = 44
-                var y: CGFloat = step / 2
-                while y < size.height {
-                    var x: CGFloat = step / 2
-                    while x < size.width {
-                        ctx.fill(Path(ellipseIn: CGRect(x: x - 1.5, y: y - 1.5, width: 3, height: 3)), with: .color(.white.opacity(0.05)))
-                        x += step
-                    }
-                    y += step
-                }
-            }
+            LinearGradient(colors: [Theme.stage, Theme.ink], startPoint: .topLeading, endPoint: .bottomTrailing)
+            RadialGradient(colors: [Theme.column(0).opacity(0.16), .clear], center: .topLeading, startRadius: 0, endRadius: 920)
+            RadialGradient(colors: [Theme.yellow.opacity(0.09), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 730)
         }
         .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+/// A reusable panel for the lobby, clue desk and reveal cards.
+struct BroadcastPanel: ViewModifier {
+    var accent: Color = Theme.line
+    var radius: CGFloat = 26
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius)
+        content
+            .background(Theme.panelGradient, in: shape)
+            .overlay(shape.strokeBorder(accent, lineWidth: 1.5).allowsHitTesting(false))
+            .shadow(color: Theme.ink.opacity(0.46), radius: 18, y: 9)
     }
 }
 
@@ -119,20 +121,23 @@ struct Avatar: View {
     }
 }
 
-/// The room code as four color blocks.
+/// Four high-contrast room-code tiles.
 struct CodeTiles: View {
     let code: String
     var size: CGFloat = 96
     var body: some View {
         HStack(spacing: size * 0.12) {
-            ForEach(Array(code.enumerated()), id: \.offset) { i, ch in
+            ForEach(Array(code.enumerated()), id: \.offset) { _, ch in
                 Text(String(ch))
                     .font(Theme.display(size * 0.56))
-                    .foregroundColor(Theme.ink)
-                    .frame(width: size, height: size)
-                    .background(RoundedRectangle(cornerRadius: size * 0.2).fill(Theme.column([0, 2, 3, 4][i % 4])))
+                    .foregroundColor(Theme.yellow)
+                    .frame(width: size, height: size * 0.88)
+                    .background(RoundedRectangle(cornerRadius: size * 0.15).fill(Theme.ink))
+                    .overlay(RoundedRectangle(cornerRadius: size * 0.15).strokeBorder(Theme.yellow.opacity(0.42), lineWidth: 2))
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Room code \(code.map(String.init).joined(separator: " "))")
     }
 }
 
@@ -140,7 +145,7 @@ struct CodeTiles: View {
 struct TVButtonStyle: ButtonStyle {
     var fill: Color = Theme.surface2
     var text: Color = Theme.text
-    var focusedFill: Color = Theme.text
+    var focusedFill: Color = Theme.yellow
     var focusedText: Color = Theme.ink
     var corner: CGFloat = 18
 
@@ -152,6 +157,7 @@ struct TVButtonStyle: ButtonStyle {
         let configuration: ButtonStyle.Configuration
         let style: TVButtonStyle
         @Environment(\.isFocused) private var focused
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
             configuration.label
@@ -160,8 +166,11 @@ struct TVButtonStyle: ButtonStyle {
                     RoundedRectangle(cornerRadius: style.corner).fill(focused ? style.focusedFill : style.fill)
                         .shadow(color: .black.opacity(focused ? 0.45 : 0), radius: 16, y: 10)
                 )
-                .scaleEffect(configuration.isPressed ? 0.96 : (focused ? 1.07 : 1))
-                .animation(.easeOut(duration: 0.15), value: focused)
+                .overlay(RoundedRectangle(cornerRadius: style.corner)
+                    .strokeBorder(focused ? Theme.text : Theme.line, lineWidth: focused ? 3 : 1)
+                    .allowsHitTesting(false))
+                .scaleEffect(reduceMotion ? 1 : (configuration.isPressed ? 0.97 : (focused ? 1.04 : 1)))
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: focused)
         }
     }
 }

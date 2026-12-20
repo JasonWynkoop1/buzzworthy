@@ -21,7 +21,7 @@ function norm(s) {
   s = s.replace(/^(a|an|the)\s+/, '');
   s = s
     .split(' ')
-    .map((w) => (w in NUM_WORDS ? String(NUM_WORDS[w]) : w))
+    .map((w) => (Object.prototype.hasOwnProperty.call(NUM_WORDS, w) ? String(NUM_WORDS[w]) : w))
     .join(' ');
   return s.trim();
 }
@@ -50,7 +50,20 @@ function tolerance(len) {
   return Math.floor(len / 5);
 }
 
-function matchOne(g, ans) {
+// Check raw numeric answers before text normalization erases signs and decimal points.
+function number(s) {
+  const input = String(s ?? '').trim().toLowerCase()
+    .replace(/^(?:what|who|where|when|which)\s+(?:is|are|was|were)\s+/, '')
+    .replace(/[!?]+$/, '').trim().replace(/−/g, '-');
+  if (Object.prototype.hasOwnProperty.call(NUM_WORDS, input)) return NUM_WORDS[input];
+  if (!/^[+-]?(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)$/.test(input)) return null;
+  const value = Number(input.replace(/,/g, ''));
+  return Number.isFinite(value) ? value : null;
+}
+
+function matchOne(g, ans, givenNumber) {
+  const answerNumber = number(ans);
+  if (answerNumber !== null || givenNumber !== null) return answerNumber !== null && givenNumber === answerNumber;
   const n = norm(ans);
   if (!g || !n) return false;
   if (g === n) return true;
@@ -58,6 +71,8 @@ function matchOne(g, ans) {
   if (gs === ns) return true;
   // Pure numbers must match exactly.
   if (/^\d+$/.test(ns) || /^\d+$/.test(gs)) return gs === ns;
+  // Don't let typo tolerance turn one year, sequel number, or other digit into another.
+  if ((g.match(/\d+/g) || []).join(',') !== (n.match(/\d+/g) || []).join(',')) return false;
   if (lev(gs, ns) <= tolerance(ns.length)) return true;
   // Extra words around the right answer ("the planet mars").
   if ((' ' + g + ' ').includes(' ' + n + ' ') && g.length <= n.length + 14) return true;
@@ -67,7 +82,8 @@ function matchOne(g, ans) {
 function judge(given, answers) {
   const g = norm(given);
   if (!g) return false;
-  return answers.filter(Boolean).some((a) => matchOne(g, a));
+  const givenNumber = number(given);
+  return answers.filter(Boolean).some((a) => matchOne(g, a, givenNumber));
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { judge, norm };

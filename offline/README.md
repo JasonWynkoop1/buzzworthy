@@ -38,7 +38,7 @@ Without a host, players type their answers and the game checks them automaticall
 
 1. **Lobby:** the first player to join is the **captain** (marked with a star). The captain taps **Start game** when everyone's in.
 2. **The board:** 6 categories, 5 clues each. The player in control picks a clue on their phone.
-3. **Buzzing:** the clue appears on the TV. Buzzers unlock once there's been time to read it; the phone button turns red. Buzz too early and you're locked out for a split second.
+3. **Buzzing:** the clue appears on the TV. Buzzers unlock once there's been time to read it; the phone button lights up aqua. Buzz too early and you're locked out for a split second.
 4. **Answering:** the first buzz wins and types the answer on their phone. No need to phrase it as a question, and small typos are forgiven. Right answers add the value and give you control of the board. Wrong answers subtract it, and the others get a chance to buzz.
 5. **Daily Doubles:** hidden behind 1 clue in round 1 and 2 in round 2. Only the picker plays, and they wager first (up to their score, or the top value on the board if that's higher).
 6. **Round 2 (Double Up):** every value doubles. The lowest score picks first.
@@ -50,7 +50,7 @@ Auto-judging is lenient, but if it gets one wrong, the captain (or anyone at the
 
 ### TV controls
 
-The TV page has faint buttons in the bottom right (hover to see them) plus keyboard shortcuts:
+The TV page has controls along the bottom right plus keyboard shortcuts:
 
 | Key | Action |
 | --- | --- |

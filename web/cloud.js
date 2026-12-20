@@ -20,7 +20,10 @@ const Cloud = (() => {
     return {
       ch,
       ready: p,
-      send: async (event, payload) => { await p; return ch.send({ type: 'broadcast', event, payload }); },
+      send: async (event, payload) => {
+        try { await p; return await ch.send({ type: 'broadcast', event, payload }); }
+        catch (e) { return 'error'; }
+      },
       close: () => sb().removeChannel(ch),
     };
   }
@@ -31,20 +34,26 @@ const Cloud = (() => {
   let archiveSeason = null;
 
   async function loadPacks() {
-    const ids = await fetch('/questions/index.json').then((r) => r.json());
-    const packs = await Promise.all(ids.map((id) => fetch(`/questions/${id}.json`).then((r) => r.json())
-      .then((d) => BWRules.normalizePack(id, d)).catch(() => null)));
-    const out = packs.filter((p) => p && p.categories.length);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    const json = async (url) => {
+      const r = await fetch(url, { signal: controller.signal });
+      if (!r.ok) throw new Error('Question pack unavailable: ' + url);
+      return r.json();
+    };
+    let out;
+    try {
+      const ids = await json('/questions/index.json');
+      const packs = await Promise.all(ids.map((id) => json(`/questions/${id}.json`)
+        .then((d) => BWRules.normalizePack(id, d)).catch(() => null)));
+      out = packs.filter((p) => p && p.categories.length);
+      if (!out.length) throw new Error('No question packs could be loaded.');
+    } finally {
+      clearTimeout(timer);
+    }
     // Real show boards from the clue archive. When they load, they are the
     // default and the house packs start switched off (tap to add them back).
     try {
-      if (!window.BWArchive) await new Promise((ok, fail) => {
-        const el = document.createElement('script');
-        el.src = '/archive.js';
-        el.onload = ok;
-        el.onerror = fail;
-        document.head.appendChild(el);
-      });
       if (window.BWArchive) {
         const got = await BWArchive.load('any');
         const arc = got.packs.map((p) => BWRules.normalizePack(p.id, p)).filter((p) => p.categories.length);
@@ -91,20 +100,31 @@ const Cloud = (() => {
       fetchArchive();
       lastTvState = game.view('tv');
       tvCb && tvCb(lastTvState);
-      for (const pid of online) sendState(pid);
+      for (const pid of online) {
+        if (known(pid)) sendState(pid);
+        else {
+          online.delete(pid);
+          lastSeen.delete(pid);
+          const ch = chans.get(pid);
+          if (ch) {
+            chans.delete(pid);
+            ch.send('state', { me: null }).finally(() => ch.close());
+          }
+        }
+      }
     }
     function seen(pid) {
       lastSeen.set(pid, Date.now());
       if (!online.has(pid) && known(pid)) { online.add(pid); game.setConnected(pid, +1); }
     }
     // A phone that stops checking in for 12 seconds counts as disconnected.
-    setInterval(() => {
+    function expirePhones() {
       const now = Date.now();
       for (const pid of [...online]) {
-        if (!known(pid)) { online.delete(pid); continue; }
+        if (!known(pid)) continue; // flush notifies removed players
         if (now - (lastSeen.get(pid) || 0) > 12000) { online.delete(pid); game.setConnected(pid, -1); }
       }
-    }, 3000);
+    }
 
     const valid = (pid) => typeof pid === 'string' && /^[a-f0-9]{16}$/.test(pid);
     const main = open(`bw:${code}`, {
@@ -128,7 +148,19 @@ const Cloud = (() => {
         reply(pid, reqId, r);
       },
     });
-    await main.ready;
+    let connectionTimer;
+    try {
+      await Promise.race([main.ready, new Promise((_, reject) => {
+        connectionTimer = setTimeout(() => reject(new Error('Could not connect to the game service.')), 8000);
+      })]);
+    } catch (e) {
+      clearTimeout(pending);
+      main.close();
+      throw e;
+    } finally {
+      clearTimeout(connectionTimer);
+    }
+    setInterval(expirePhones, 3000);
     hubApi = { game, act: (body) => BWRules.act(game, 'tv', null, body) || { ok: true } };
     // Closing or reloading the TV page ends the game, so warn first.
     window.addEventListener('beforeunload', (e) => {
@@ -148,27 +180,42 @@ const Cloud = (() => {
 
   function phoneSetup(room, pid) {
     if (phone.room === room && phone.pid === pid) return;
-    if (phone.ch) { phone.ch.close(); phone.main.close(); clearInterval(phone.hb); }
+    if (phone.ch) {
+      phone.onState = null;
+      phone.ch.close(); phone.main.close(); clearInterval(phone.hb);
+      for (const callback of phone.pending.values()) callback({ error: 'Room changed.' });
+      phone.pending.clear();
+    }
     phone.room = room;
     phone.pid = pid;
-    phone.ch = open(`bw:${room}:${pid}`, {
-      state: (s) => phone.onState && phone.onState(s),
+    const inbox = open(`bw:${room}:${pid}`, {
+      state: (s) => { if (phone.ch === inbox && phone.onState) phone.onState(s); },
       reply: ({ reqId, result }) => {
+        if (phone.ch !== inbox) return;
         const f = phone.pending.get(reqId);
         if (f) { phone.pending.delete(reqId); f(result); }
       },
     });
+    phone.ch = inbox;
     phone.main = open(`bw:${room}`, {});
     phone.hb = setInterval(() => phone.main.send('hb', { pid }), 4000);
   }
 
   function rpc(event, payload, failMsg) {
     const reqId = hex(6);
-    return new Promise(async (resolve) => {
+    const { ch, main } = phone;
+    return new Promise((resolve) => {
       const t = setTimeout(() => { phone.pending.delete(reqId); resolve({ error: failMsg }); }, 6000);
       phone.pending.set(reqId, (r) => { clearTimeout(t); resolve(r || { ok: true }); });
-      await phone.ch.ready;
-      await phone.main.send(event, { ...payload, reqId });
+      Promise.all([ch.ready, main.ready]).then(() => {
+        if (phone.ch === ch && phone.pending.has(reqId)) return main.send(event, { ...payload, reqId });
+      }).then((status) => {
+        if (status && status !== 'ok') throw new Error('Unable to send.');
+      }).catch(() => {
+        const done = phone.pending.get(reqId);
+        phone.pending.delete(reqId);
+        if (done) done({ error: failMsg });
+      });
     });
   }
 
@@ -187,17 +234,27 @@ const Cloud = (() => {
 
   function phoneSubscribe(params, cb, onStatus) {
     phoneSetup(String(params.room).toUpperCase(), params.pid);
-    phone.onState = (s) => {
+    const { ch, main, pid } = phone;
+    const handle = (s) => {
       if (s.gone) return cb({ me: null, gone: true });
       s._skew = Date.now() - s.now;
       onStatus && onStatus(true);
       cb(s);
     };
-    const hello = () => phone.main.send('hello', { pid: phone.pid });
-    phone.ch.ready.then(hello);
+    phone.onState = handle;
+    const hello = () => {
+      if (phone.onState === handle) main.send('hello', { pid }).then((status) => {
+        if (status && status !== 'ok' && phone.onState === handle) onStatus && onStatus(false);
+      });
+    };
+    Promise.all([ch.ready, main.ready]).then(hello);
     // Phones sleep a lot; ask for fresh state when the page comes back.
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) hello(); });
-    return () => {};
+    const visible = () => { if (!document.hidden) hello(); };
+    document.addEventListener('visibilitychange', visible);
+    return () => {
+      document.removeEventListener('visibilitychange', visible);
+      if (phone.onState === handle) phone.onState = null;
+    };
   }
 
   return { hubCreate, tvSubscribe, join, act, phoneSubscribe, tvAct: (body) => Promise.resolve(hubApi ? hubApi.act(body) : { error: 'not ready' }) };

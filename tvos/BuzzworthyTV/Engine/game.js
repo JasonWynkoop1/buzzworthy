@@ -299,6 +299,7 @@ class Game {
   join(pid, name) {
     name = String(name || '').trim().slice(0, 16) || 'Player';
     let p = this.players.get(pid);
+    if (pid === this.hostId) return { error: 'You are already hosting this game.' };
     if (p) {
       p.name = name;
     } else {
@@ -415,11 +416,15 @@ class Game {
     this.hostId = null;
     this.hostName = '';
     this.hostConnections = 0;
+    if (this.phase === 'answering') {
+      const pid = this.clue.buzzedId;
+      this.setTimer(T.answer, () => this.submitAnswer(pid, '', true));
+    }
     this.touch();
   }
 
   kick(pid) {
-    if (!this.players.has(pid)) return;
+    if (this.phase !== 'lobby' || !this.players.has(pid)) return;
     this.players.delete(pid);
     this.order = this.order.filter((x) => x !== pid);
     if (this.captainId === pid) this.captainId = this.order[0] || null;
@@ -480,12 +485,14 @@ class Game {
   }
 
   start() {
-    if (this.phase !== 'lobby' || this.players.size === 0) return;
+    if (this.phase !== 'lobby') return;
+    const connected = this.order.filter((id) => this.isConnected(id));
+    if (!connected.length) return { error: 'Wait for at least one player to connect.' };
     if (this.archiveLoading) return { error: 'Still loading clues from that era. Try again in a moment.' };
     if (!this.draft && this.bank().categories.length < 12) return { error: 'Pick packs with at least 12 categories in total.' };
     this.buildRounds();
     this.round = 1;
-    this.controllerId = this.order[Math.floor(Math.random() * this.order.length)];
+    this.controllerId = connected[Math.floor(Math.random() * connected.length)];
     this.phase = 'board';
     this.touch();
   }
@@ -665,7 +672,8 @@ class Game {
       if (this.round === 1) {
         this.round = 2;
         // Lowest score picks first in round two.
-        const sorted = this.order.slice().sort((a, b) => this.players.get(a).score - this.players.get(b).score);
+        const connected = this.order.filter((id) => this.isConnected(id));
+        const sorted = (connected.length ? connected : this.order.slice()).sort((a, b) => this.players.get(a).score - this.players.get(b).score);
         this.controllerId = sorted[0];
         this.phase = 'board';
         this.touch();
@@ -757,7 +765,7 @@ class Game {
   }
 
   finalWager(pid, amount) {
-    if (this.phase !== 'final-wager' || !this.final.eligible.includes(pid)) return;
+    if (this.phase !== 'final-wager' || !this.final.eligible.includes(pid) || pid in this.final.wagers) return;
     const p = this.players.get(pid);
     let w = Math.round(Number(amount));
     if (!Number.isFinite(w)) return;

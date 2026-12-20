@@ -23,3 +23,32 @@ A party trivia game. The board runs on a TV and everyone buzzes in from their ph
 - `.github/workflows/testflight.yml`: signs and uploads to TestFlight. Needs the `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8` repo secrets. It also runs by itself every two months so the TestFlight build never expires (they last 90 days). Bumping `tvos/refresh.txt` or using **Run workflow** forces a new build any time.
 
 See `tvos/README.md` for more.
+
+## Studio Series presentation
+
+The TV, hosted and player-phone screens share a navy/gold studio system, with
+aqua for live controls and accessible score lettering. The browser version uses
+locally shipped variable WOFF2 fonts, SVG lighting, CSS gradients and
+compositor-friendly motion. It does not need a GPU scene or additional
+framework. Both browser and Apple TV presentations respect reduced motion.
+
+## Game regression checks
+
+Run the shared game, question-pack and offline server suites with Node.js 20+:
+
+```sh
+node --test tests/game.test.cjs tests/question-packs.test.js
+(cd offline && npm test)
+```
+
+For the TV board + mobile browser smoke test, install Playwright as a local
+test-only dependency (`npm install --no-save --package-lock=false playwright`),
+install Chromium (`npx playwright install chromium`), and run
+`node tests/browser.cjs`. It uses a local test double instead of calling the
+live Supabase service and a separate real localhost offline server. Set
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an already-installed compatible Chromium.
+
+The JavaScript bridge test does not replace a signed Apple TV build, a tvOS
+simulator game, or a real TV/iPhone multiplayer check. Run the Apple TV build
+and simulator workflow before releasing tvOS changes; TestFlight is a
+separate release step.

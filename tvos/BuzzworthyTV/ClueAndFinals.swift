@@ -14,15 +14,16 @@ struct CluePanel<Status: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center) {
-                Text(category.uppercased())
-                    .font(Theme.body(26, .heavy))
-                    .kerning(2)
-                    .foregroundColor(Theme.ink)
-                    .padding(.horizontal, 24).padding(.vertical, 10)
-                    .background(Capsule().fill(accent))
+                HStack(spacing: 12) {
+                    Capsule().fill(accent).frame(width: 5, height: 31).accessibilityHidden(true)
+                    Eyebrow(text: category, color: Theme.text, size: 23)
+                        .lineLimit(2).minimumScaleFactor(0.60)
+                }
                 Spacer()
-                Text(tag).font(Theme.display(40)).foregroundColor(accent)
+                Text(tag).font(Theme.display(36)).foregroundColor(Theme.yellow)
+                    .lineLimit(1).minimumScaleFactor(0.65)
             }
+            Rectangle().fill(Theme.line).frame(height: 1).padding(.top, 20).accessibilityHidden(true)
             Spacer(minLength: 20)
             Text(question)
                 .font(Theme.body(70, .heavy))
@@ -40,8 +41,7 @@ struct CluePanel<Status: View>: View {
         }
         .padding(.horizontal, 60).padding(.vertical, 44)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 36).fill(Theme.surface))
-        .overlay(RoundedRectangle(cornerRadius: 36).strokeBorder(accent, lineWidth: 5))
+        .modifier(BroadcastPanel(accent: accent.opacity(0.60), radius: 30))
         .transition(.scale(scale: 0.9).combined(with: .opacity))
     }
 }
@@ -60,10 +60,10 @@ struct TimerRing: View {
                 Circle().stroke(Theme.surface2, lineWidth: 14)
                 Circle()
                     .trim(from: 0, to: frac)
-                    .stroke(left < 4000 ? Theme.coral : color, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                    .stroke(left < 4000 ? Theme.yellow : color, style: StrokeStyle(lineWidth: 14, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 if left <= 0 && s.phase == "answering" && s.hostMode {
-                    Text("TIME").font(Theme.display(34)).foregroundColor(Theme.coral)
+                    Text("TIME").font(Theme.display(34)).foregroundColor(Theme.yellow)
                 } else {
                     Text("\(Int((left / 1000).rounded(.up)))")
                         .font(Theme.display(44))
@@ -106,7 +106,8 @@ struct PlayerCallout: View {
         HStack(spacing: 22) {
             Avatar(name: player?.name ?? fallbackName, color: c, size: 104)
             VStack(alignment: .leading, spacing: 2) {
-                Text((player?.name ?? fallbackName).uppercased()).font(Theme.display(54)).foregroundColor(c).lineLimit(1)
+                Text((player?.name ?? fallbackName).uppercased()).font(Theme.display(47)).foregroundColor(Theme.text)
+                    .lineLimit(1).minimumScaleFactor(0.62)
                 HStack(spacing: 14) {
                     Text(line).font(Theme.body(34, .semibold))
                     if let ms = speed {
@@ -130,11 +131,11 @@ struct ClueView: View {
             let showTimer = s.hostMode
                 ? s.phase == "open" || (s.phase == "answering" && s.deadline != nil)
                 : ["open", "answering", "dd-answer"].contains(s.phase)
-            let buzzer = s.phase == "answering" ? s.player(c.buzzedId) : nil
+            let activeBuzz = ["open", "answering"].contains(s.phase)
             CluePanel(category: c.cat,
                       tag: c.dd ? "DAILY DOUBLE" : money(c.value),
                       question: c.q ?? "",
-                      accent: buzzer.map { Color(hex: $0.color) } ?? Theme.column(c.ci),
+                      accent: activeBuzz ? Theme.mint : Theme.column(c.ci),
                       showTimer: showTimer,
                       s: s) {
                 status(c)
@@ -212,7 +213,7 @@ struct BuzzTimes: View {
                     }
                     .foregroundColor(i == 0 ? Theme.ink : Theme.text)
                     .padding(.leading, 5).padding(.trailing, 14).padding(.vertical, 5)
-                    .background(Capsule().fill(i == 0 ? Theme.yellow : Theme.surface2))
+                    .background(Capsule().fill(i == 0 ? Theme.mint : Theme.surface2))
                 }
             }
         }
@@ -221,6 +222,7 @@ struct BuzzTimes: View {
 
 struct BuzzNow: View {
     @State private var big = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 14) {
@@ -230,9 +232,10 @@ struct BuzzNow: View {
         .foregroundColor(Theme.ink)
         .padding(.horizontal, 36).padding(.vertical, 16)
         .background(Capsule().fill(Theme.mint))
-        .scaleEffect(big ? 1.06 : 1, anchor: .leading)
+        .scaleEffect(big && !reduceMotion ? 1.025 : 1, anchor: .leading)
         .onAppear {
-            withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { big = true }
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 0.85).repeatForever(autoreverses: true)) { big = true }
         }
     }
 }
@@ -257,30 +260,15 @@ struct Sub: View {
     }
 }
 
-/// Slowly turning rays behind the Daily Double title.
+/// A warm, static spotlight keeps the wager screen readable.
 struct Sunburst: View {
     let color: Color
 
     var body: some View {
-        TimelineView(.animation) { ctx in
-            Canvas { g, size in
-                let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                let radius = max(size.width, size.height)
-                let turn = ctx.date.timeIntervalSinceReferenceDate * 0.12
-                let rays = 14
-                for i in 0..<rays {
-                    let a0 = turn + Double(i) * 2 * .pi / Double(rays)
-                    let a1 = a0 + .pi / Double(rays)
-                    var path = Path()
-                    path.move(to: center)
-                    path.addLine(to: CGPoint(x: center.x + cos(a0) * radius, y: center.y + sin(a0) * radius))
-                    path.addLine(to: CGPoint(x: center.x + cos(a1) * radius, y: center.y + sin(a1) * radius))
-                    path.closeSubpath()
-                    g.fill(path, with: .color(color.opacity(0.09)))
-                }
-            }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 36))
+        RadialGradient(colors: [color.opacity(0.22), .clear], center: .center, startRadius: 40, endRadius: 600)
+            .clipShape(RoundedRectangle(cornerRadius: 30))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -288,7 +276,7 @@ struct DDWagerView: View {
     let s: TVState
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 36).fill(Theme.surface)
+            RoundedRectangle(cornerRadius: 30).fill(Theme.panelGradient)
             Sunburst(color: Theme.yellow)
             VStack(spacing: 26) {
                 VStack(spacing: -24) {
@@ -309,7 +297,8 @@ struct DDWagerView: View {
                 }
             }
         }
-        .overlay(RoundedRectangle(cornerRadius: 36).strokeBorder(Theme.yellow, lineWidth: 5))
+        .overlay(RoundedRectangle(cornerRadius: 30).strokeBorder(Theme.yellow.opacity(0.65), lineWidth: 2)
+            .allowsHitTesting(false))
     }
 }
 
@@ -453,8 +442,7 @@ struct RevealCards: View {
                 .multilineTextAlignment(.leading)
                 .padding(20)
                 .frame(width: 390, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 24).fill(Theme.surface))
-                .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(c.opacity(0.7), lineWidth: 3))
+                .modifier(BroadcastPanel(accent: c.opacity(0.6), radius: 22))
                 .transition(.scale.combined(with: .opacity))
             }
         }
@@ -485,7 +473,7 @@ struct Confetti: View {
         TimelineView(.animation) { ctx in
             Canvas { g, size in
                 let t = ctx.date.timeIntervalSinceReferenceDate
-                for i in 0..<90 {
+                for i in 0..<34 {
                     let seed = Double(i)
                     let x = (sin(seed * 12.9898) * 43758.5453).truncatingRemainder(dividingBy: 1)
                     let speed = 90 + abs(sin(seed * 3.7)) * 140
@@ -494,7 +482,7 @@ struct Confetti: View {
                     var piece = g
                     piece.translateBy(x: px, y: py)
                     piece.rotate(by: .radians(t * 2 + seed))
-                    piece.fill(Path(CGRect(x: -7, y: -11, width: 14, height: 22)), with: .color(Theme.column(i).opacity(0.85)))
+                    piece.fill(Path(CGRect(x: -7, y: -11, width: 14, height: 22)), with: .color((i % 3 == 0 ? Theme.mint : Theme.yellow).opacity(0.48)))
                 }
             }
         }
@@ -505,11 +493,12 @@ struct Confetti: View {
 
 struct GameOverView: View {
     let s: TVState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         let top = s.players.map(\.score).max() ?? 0
         let champs = s.players.filter { $0.score == top }
         ZStack {
-            Confetti()
+            if !reduceMotion { Confetti().accessibilityHidden(true) }
             Splash {
                 Eyebrow(text: champs.count > 1 ? "It's a tie! Tonight's champions" : "Tonight's champion", color: Theme.yellow)
                 if champs.isEmpty {
@@ -518,7 +507,7 @@ struct GameOverView: View {
                     HStack(spacing: 30) {
                         ForEach(Array(champs.enumerated()), id: \.element.id) { i, p in
                             if i > 0 { Text("&").foregroundColor(Theme.text) }
-                            Text(p.name.uppercased()).foregroundColor(Color(hex: p.color))
+                            Text(p.name.uppercased()).foregroundColor(Theme.yellow)
                         }
                     }
                     .font(Theme.display(champs.count > 1 ? 90 : 130))

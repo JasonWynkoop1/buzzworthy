@@ -46,14 +46,16 @@ const BWArchive = (() => {
   // "(John) Cusack" shows as "John Cusack" and also accepts "Cusack".
   // "Quasimodo (the Hunchback of Notre Dame)" keeps its note on screen and accepts "Quasimodo".
   function response(raw) {
-    const r = clean(raw).replace(/^"(.*)"$/, '$1');
+    const r = clean(raw).replace(/^"(.*)"$/, '$1').trim();
     const without = r.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
     const leadingOptional = /^\(/.test(r) || /\)\s*\S/.test(r);
     const a = leadingOptional ? r.replace(/[()]/g, '').replace(/\s+/g, ' ').trim() : r;
     const alt = new Set();
     if (without && without !== a) alt.add(without);
     if (a !== r) alt.add(r.replace(/[()]/g, ''));
-    for (const part of without.split(/\s+(?:or|\/)\s+|\s*\/\s*/)) if (part && part !== without) alt.add(part.trim());
+    // A slash inside a token is part of the answer (AC/DC, 9 3/4, rows/rose),
+    // not an invitation to accept just one piece.
+    for (const part of without.split(/\s+(?:or|\/)\s+/)) if (part && part !== without) alt.add(part.trim());
     alt.delete(a);
     return { a, alt: [...alt].filter(Boolean).slice(0, 6) };
   }
@@ -64,23 +66,27 @@ const BWArchive = (() => {
     const col = (n) => head.indexOf(n);
     const iR = col('round'), iV = col('clue_value'), iC = col('category'), iM = col('comments');
     const iQ = col('answer'), iA = col('question'), iD = col('air_date');
+    if ([iR, iV, iC, iQ, iA, iD].includes(-1)) return [];
     const groups = new Map();
     const finals = [];
     for (const line of lines) {
       if (!line) continue;
       const f = line.split('\t');
-      const round = f[iR], clue = clean(f[iQ]), resp = f[iA], cat = clean(f[iC]);
-      if (!clue || !resp || !cat) continue;
+      const round = f[iR], clue = clean(f[iQ]), cat = clean(f[iC]), date = clean(f[iD]);
+      const answer = response(f[iA]);
+      if (!clue || !answer.a || !cat || !date) continue;
+      // Host comments may supply instructions unavailable on our board, even in Final.
+      if (clean(f[iM])) continue;
       if (round === '3') {
-        finals.push({ category: cat, q: clue, ...response(resp), date: f[iD] });
+        finals.push({ category: cat, q: clue, ...answer });
         continue;
       }
       if (round !== '1' && round !== '2') continue;
-      // Categories with host comments often depend on them ("quotes indicate..."), so skip those.
-      if (clean(f[iM])) continue;
-      const key = `${f[iD]}|${round}|${cat}`;
+      const value = Number(f[iV]);
+      if (!Number.isFinite(value) || value <= 0) continue;
+      const key = `${date}|${round}|${cat}`;
       if (!groups.has(key)) groups.set(key, { name: cat, round, clues: [] });
-      groups.get(key).clues.push({ v: Number(f[iV]) || 0, q: clue, ...response(resp) });
+      groups.get(key).clues.push({ v: value, q: clue, ...answer });
     }
     const categories = [];
     for (const g of groups.values()) {

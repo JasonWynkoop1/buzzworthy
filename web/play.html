@@ -2,89 +2,169 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#0e0f1a">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c1b">
 <title>Buzzworthy</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 <style>
-  html, body { height: 100%; }
-  body { display: flex; flex-direction: column; overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
+  /* Studio companion: constrained desktop width, full-height handset, calm standby. */
+  :root {
+    --phone-bg: #0a0c1b; --phone-panel: #161b35; --phone-stroke: #353c62;
+    --phone-ink: #fbf6e9; --phone-muted: #c3cbe2; --phone-gold: #ffd27d;
+    --phone-aqua: #6ff3df; --phone-rose: #ff8ca6;
+    --sun: var(--phone-gold); --good: var(--phone-aqua); --bad: var(--phone-rose);
+    --text: var(--phone-ink); --muted: var(--phone-muted); --ink: #111327;
+    --panel: var(--phone-panel); --panel2: #222948; --line: var(--phone-stroke);
+    --phone-display: 'Unbounded', 'Outfit', system-ui, sans-serif;
+  }
+  html, body { min-height: 100%; }
+  body {
+    min-height: 100vh; min-height: 100dvh; height: 100vh; height: 100dvh;
+    display: flex; flex-direction: column; align-items: center; overscroll-behavior-y: contain;
+    color: var(--phone-ink); background:
+      radial-gradient(ellipse at 50% -20%, #33285f 0%, transparent 64%),
+      repeating-linear-gradient(135deg, transparent 0 15px, #8a82d208 15px 16px),
+      var(--phone-bg);
+    background-attachment: scroll;
+  }
   input { user-select: text; -webkit-user-select: text; }
-  .top { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 4px solid var(--c, var(--hot)); background: rgba(0,0,0,.2); }
-  .top .name { font-weight: 800; font-size: 18px; }
-  .top .name small { font-weight: 600; color: var(--muted); font-size: 12px; margin-left: 6px; }
-  .top .score { font-family: var(--display); font-weight: 900; font-size: 22px; }
+  button { min-height: 44px; touch-action: manipulation; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--phone-aqua); outline-offset: 3px; }
+  button:not(.buzzer):not(.ghost):not([data-judge]):not([data-pick]) {
+    background: linear-gradient(180deg,#ffe2a3,var(--phone-gold));
+    color: var(--ink); border: 1px solid #ffe2a3; box-shadow: inset 0 -2px #b87c32a8;
+  }
+  button.ghost { background: #1b2240; border-color: var(--phone-stroke); color: var(--phone-ink); }
+  .top { position: relative; flex: none; width: min(100%, 568px); display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    min-height: 72px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; border-bottom: 1px solid var(--phone-stroke);
+    background: linear-gradient(100deg,#202445,#12182e); box-shadow: 0 5px 24px #080b1b65; }
+  .top::before { content: ''; position: absolute; inset: auto 16px 0; height: 2px; background: linear-gradient(90deg, var(--c, var(--sun)), transparent 56%); }
+  .top .name { min-width: 0; overflow-wrap: anywhere; line-height: 1.12; font-weight: 800; font-size: 17px; }
+  .top .name small { display: block; margin: 4px 0 0; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  .top .score { flex: 0 0 auto; color: var(--phone-gold); font-family: var(--phone-display); font-size: clamp(14px, 4vw, 22px); font-weight: 700; font-variant-numeric: tabular-nums; }
   .top .score.neg { color: var(--bad); }
-  #app { flex: 1; display: flex; flex-direction: column; padding: 16px; gap: 14px; min-height: 0; }
-  .center { flex: 1; display: flex; flex-direction: column; justify-content: safe center; align-items: center; text-align: center; gap: 14px; }
-  .logo { font-family: var(--display); font-weight: 900; font-size: 36px; line-height: 1; color: var(--sun); }
-  .msg { font-size: 20px; font-weight: 600; }
-  .muted { color: var(--muted); }
-  .err { color: var(--bad); min-height: 20px; }
-  .stack { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 420px; }
-  .buzzer { width: min(78vw, 46vh); height: min(78vw, 46vh); border-radius: 50%; font-family: var(--display); font-weight: 900; font-size: min(12vw, 7vh); color: #fff; touch-action: manipulation; transition: transform .06s, filter .2s, background .2s; border: 0; }
-  .buzzer.idle { background: radial-gradient(circle at 35% 30%, #5a4a7a, #2a2140); box-shadow: 0 10px 0 #18122a; color: var(--muted); }
-  .buzzer.live { background: radial-gradient(circle at 35% 30%, #ff8fb1, #e0245e 60%, #a1123d); box-shadow: 0 10px 0 #6d0b29, 0 0 40px rgba(255,93,143,.7); animation: glow .6s infinite alternate; }
-  .buzzer.live:active { transform: translateY(8px); box-shadow: 0 2px 0 #6d0b29; }
-  .buzzer.won { background: radial-gradient(circle at 35% 30%, #8ff5d2, #06d6a0 60%, #048a68); box-shadow: 0 10px 0 #035c45; }
-  .buzzer.locked { background: radial-gradient(circle at 35% 30%, #555, #2b2b2b); box-shadow: 0 10px 0 #111; color: #888; }
-  @keyframes glow { to { filter: brightness(1.15); } }
-  .clueq { font-size: 17px; line-height: 1.35; background: var(--panel); padding: 12px 14px; border-radius: 14px; }
-  .cat { font-family: var(--display); font-weight: 900; color: var(--sun); font-size: 14px; }
-  .mini { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; flex: 1; grid-template-rows: auto repeat(5, 1fr); min-height: 0; }
-  .mini .h { font-size: 9px; font-weight: 800; text-transform: uppercase; text-align: center; line-height: 1.1; display: flex; align-items: center; justify-content: center; padding: 4px 2px; background: var(--panel); border-bottom: 3px solid var(--col); border-radius: 6px; overflow-wrap: anywhere; hyphens: auto; }
-  .mini button { padding: 0; font-family: var(--display); font-weight: 900; font-size: 13px; color: var(--ink); background: var(--col); border-radius: 8px; min-height: 44px; }
-  .mini button:disabled { background: rgba(255,255,255,.04); color: transparent; opacity: 1; }
-  .timer { height: 8px; border-radius: 8px; background: rgba(255,255,255,.1); overflow: hidden; width: 100%; }
-  .timer i { display: block; height: 100%; background: linear-gradient(90deg, var(--c0), var(--sun)); transform-origin: left; }
-  .captain { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px 16px 16px; border-top: 1px dashed rgba(255,255,255,.15); }
-  .captain:empty { display: none; }
-  .captain::before { content: 'Captain controls'; width: 100%; text-align: center; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
-  .captain button { padding: 10px 14px; font-size: 14px; }
-  .big { font-family: var(--display); font-weight: 900; font-size: 34px; line-height: 1.1; }
-  .ok { color: var(--good); }
-  .no { color: var(--bad); }
-  .quick { display: flex; gap: 8px; }
-  .quick button { flex: 1; padding: 10px 0; font-size: 14px; }
-  .mini button.dd { color: var(--ink); background: #fff; box-shadow: inset 0 0 0 3px var(--col); }
-  .mini button.dd::after { content: 'DD'; display: block; font-size: 9px; line-height: 1; }
-  .mini button.dd:disabled { color: transparent; background: rgba(255,255,255,.12); box-shadow: none; }
+  #app {
+    flex: 1 1 0; width: min(100%, 568px); min-height: 0; display: flex; flex-direction: column; align-items: stretch;
+    gap: 12px; padding: 15px 16px max(15px,env(safe-area-inset-bottom));
+    overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: #545b81 transparent;
+  }
+  #app > * { flex-shrink: 0; }
+  .center { width: 100%; flex: 1 0 auto; display: flex; flex-direction: column; justify-content: safe center;
+    align-items: center; text-align: center; gap: 13px; }
+  .center > * { max-width: 100%; }
+  .center > .clueq, .center > .host-answer, .center > div:has(> .judge-actions) { width: 100%; }
+  .logo, .big, .clock { font-family: var(--phone-display); line-height: 1.12; font-weight: 900; overflow-wrap: anywhere; text-wrap: balance; }
+  .logo { color: var(--phone-gold); font-size: clamp(24px, 7vw, 40px); letter-spacing: -.065em; }
+  .brand { align-self: center; width: min(100%, 420px); display: grid; place-items: center; gap: 8px;
+    margin: 0 0 8px; padding: clamp(16px, 4vh, 37px) 12px clamp(15px, 3vh, 27px);
+    border: 1px solid #4d4678; border-radius: 25px; background:
+      radial-gradient(ellipse at 50% 0%, #443775 0%, transparent 61%),
+      repeating-linear-gradient(135deg, transparent 0 15px, #9084dd16 15px 16px), #171b36;
+    box-shadow: inset 0 1px #7b66bb53, 0 8px 30px #02041059; }
+  .brand .eyebrow, .field-label { font-size: 11px; color: var(--phone-gold); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+  .brand .logo { margin: 0; font-size: clamp(38px, 12vw, 73px); line-height: .94; }
+  .brand .logo span { color: var(--phone-ink); }
+  .brand p { margin: 1px 0 0; }
+  .msg { font-size: clamp(16px, 4.4vw, 20px); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+  .muted { color: var(--phone-muted); line-height: 1.35; overflow-wrap: anywhere; }
+  .err { color: var(--phone-rose); min-height: 20px; font-weight: 600; }
+  .err:empty { min-height: 0; }
+  .stack { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 440px; margin-inline: auto; }
+  .join-fields { max-width: 420px; text-align: left; }
+  .join-fields label { display: grid; gap: 5px; }
+  .join-fields input, #ans, #wager { background: #101731; color: var(--phone-ink); border: 1px solid #566188; min-height: 48px; font-size: 17px; }
+  .join-fields input::placeholder, #ans::placeholder, #wager::placeholder { color: #b4bfdc; opacity: 1; }
+  .join-fields #room { text-transform: uppercase; letter-spacing: .28em; font-family: var(--phone-display); font-weight: 700; }
+  .join-fields input:focus, #ans:focus, #wager:focus { border-color: var(--phone-aqua); }
+  .buzzer { --buzz-size: min(68vw,37vh,290px); --buzz-size: min(68vw,37dvh,290px); width: var(--buzz-size); min-height: var(--buzz-size); height: var(--buzz-size);
+    flex: none; position: relative; border-radius: 50%; font-family: var(--phone-display); font-weight: 900;
+    font-size: clamp(23px, 8vw, 50px); letter-spacing: -.07em; isolation: isolate; padding: 0;
+    border: 2px solid #656b94; transition: transform .12s, box-shadow .12s, background .15s; }
+  .buzzer::before { content: ''; position: absolute; inset: 5%; border: 1px solid currentColor; border-radius: inherit; opacity: .26; pointer-events: none; }
+  .buzzer.idle { color: #e3e5fc; background: radial-gradient(circle at 42% 16%, #4d527e, #252c50 66%, #1e2545); box-shadow: 0 7px #171d37, 0 0 0 5px #4f52854b; }
+  .buzzer.live { color: #032d33; background: radial-gradient(circle at 40% 15%, #d1fff5, #5bead4 53%, #21afab 92%);
+    border-color: #b4fff3; box-shadow: 0 7px #08716e, 0 0 0 6px #64e2d32c, 0 0 32px #38dccc45; animation: air-in .22s ease-out both; }
+  .buzzer.live:active { transform: translateY(5px); box-shadow: 0 2px #08716e, 0 0 0 6px #64e2d32c; }
+  .buzzer.locked { color: #d1d6ee; background: #252c43; border-color: #585f83; box-shadow: 0 6px #171d2e; }
+  @keyframes air-in { from { opacity: .82; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+  .clueq { color: var(--phone-ink); background: linear-gradient(140deg, #222a4c, var(--phone-panel)); border: 1px solid var(--phone-stroke);
+    font-size: 17px; font-weight: 600; line-height: 1.4; padding: 12px 14px; border-radius: 15px; overflow-wrap: anywhere; }
+  .cat { color: var(--phone-gold); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .mini { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 5px; grid-template-rows: auto repeat(5,minmax(44px,1fr)); flex: 1 0 auto; }
+  .mini .h { min-height: 39px; min-width: 0; font-size: clamp(9px, 2.3vw, 12px); font-weight: 800; text-transform: uppercase; text-align: center; line-height: 1.14;
+    display: grid; place-items: center; padding: 4px 2px; background: #232a48; border-top: 2px solid var(--col);
+    border-radius: 8px; overflow-wrap: anywhere; hyphens: auto; }
+  .mini button { min-width: 0; padding: 2px 0; font-family: var(--phone-display); font-weight: 700;
+    font-size: clamp(9px,2.55vw,15px); color: var(--phone-gold); background: linear-gradient(180deg, #283251, #17213e);
+    border: 1px solid #435174; border-radius: 8px; }
+  .mini button:disabled, .mini button.dd:disabled { background: #12162a; border-color: #292f4c; color: transparent; opacity: 1; box-shadow: none; }
+  .mini button.dd { color: #30210d; background: var(--phone-gold); border-color: #ffe3aa; }
+  .mini button.dd::after { content: 'DD'; display: block; font: 800 9px/1.1 'Outfit', system-ui, sans-serif; }
   .mini button.dd:disabled::after { content: ''; }
-  .clock { font-family: var(--display); font-weight: 900; font-size: 44px; color: var(--sun); line-height: 1; }
-  .sheet { position: fixed; inset: 0; background: rgba(8,8,16,.75); display: none; align-items: flex-end; justify-content: center; z-index: 8; }
+  .timer { height: 7px; flex: 0 0 7px; border-radius: 10px; overflow: hidden; background: #323a62; width: 100%; }
+  .timer i { display: block; height: 100%; background: linear-gradient(90deg, var(--phone-aqua), var(--phone-gold)); transform-origin: left; }
+  .captain, .reactbar { width: min(100%, 568px); flex: none; padding-inline: 12px; background: #0f1429ee; }
+  .captain { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; padding-block: 5px max(8px,env(safe-area-inset-bottom)); border-top: 1px solid var(--phone-stroke); }
+  .captain:empty { display: none; }
+  .captain::before { content: 'Game controls'; width: 100%; text-align: center; font-weight: 800; font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .14em; }
+  .captain button { padding: 6px 9px; font-size: 13px; }
+  .big { font-size: clamp(22px, 6.6vw, 36px); }
+  .ok { color: var(--phone-aqua); }
+  .no { color: var(--phone-rose); }
+  .quick { display: flex; gap: 6px; }
+  .quick button { flex: 1; min-width: 0; padding: 8px 3px; font-size: 14px; }
+  .clock { font-size: clamp(24px, 7.6vw, 44px); color: var(--phone-gold); font-variant-numeric: tabular-nums; }
+  .sheet { position: fixed; inset: 0; background: #060918d9; display: none; align-items: flex-end; justify-content: center; z-index: 8; }
   .sheet.open { display: flex; }
-  .sheet-in { width: 100%; max-width: 480px; max-height: 88vh; overflow: auto; background: var(--bg2); border-radius: 20px 20px 0 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-  .sheet .hd { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 18px; }
-  .sheet .hd button { padding: 8px 14px; font-size: 14px; }
-  .srow { display: grid; grid-template-columns: 1fr auto 44px 44px 52px; gap: 6px; align-items: center; background: var(--panel); border-left: 5px solid var(--c); border-radius: 12px; padding: 8px 8px 8px 12px; }
+  .sheet-in { width: min(100%, 520px); max-height: 86vh; max-height: 86dvh; overflow: auto; background: #181e39; border: 1px solid var(--phone-stroke);
+    border-radius: 22px 22px 0 0; padding: 12px 12px max(15px,env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+  .sheet .hd { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 19px; }
+  .sheet .hd button { padding: 6px 12px; font-size: 13px; }
+  .srow { display: grid; grid-template-columns: minmax(45px,1fr) auto 44px 44px 44px; gap: 4px; align-items: center; background: #242c49; border-left: 3px solid var(--c); border-radius: 9px; padding: 5px 5px 5px 8px; }
   .srow .n { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .srow b { font-family: var(--display); font-weight: 900; font-size: 15px; margin-right: 4px; }
+  .srow b { font-family: var(--phone-display); font-weight: 700; font-size: clamp(9px, 2.7vw, 15px); }
   .srow b.neg { color: var(--bad); }
-  .srow button { padding: 8px 0; font-size: 18px; }
+  .srow button { padding: 3px; font-size: 18px; }
   .srow button.set { font-size: 13px; }
-  .streak { font-size: 14px; margin-left: 6px; }
-  .reactbar { display: none; justify-content: center; gap: 6px; padding: 8px 12px 4px; }
+  .streak { font-size: 14px; margin-left: 4px; }
+  .reactbar { display: none; justify-content: center; gap: 4px; padding-block: 5px max(6px,env(safe-area-inset-bottom)); }
   .reactbar.on { display: flex; }
-  .reactbar button { flex: 1; max-width: 64px; font-size: 26px; padding: 8px 0; background: var(--panel); border: 1px solid var(--line); }
-  .reactbar button:active { transform: scale(.9); }
-  .times { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 360px; }
-  .times div { display: flex; justify-content: space-between; background: var(--panel); border-left: 5px solid var(--c); border-radius: 10px; padding: 6px 12px; font-weight: 600; }
-  .times div.me { outline: 2px solid var(--sun); }
-  .times b { font-family: var(--display); font-weight: 700; font-size: 14px; }
-  .mytime { font-family: var(--display); font-weight: 700; font-size: 16px; color: var(--ink); background: var(--sun); padding: 4px 12px; border-radius: 20px; }
-  .award { background: var(--panel); border-top: 4px solid var(--sun); border-radius: 12px; padding: 8px 14px; }
-  .award b { color: var(--sun); text-transform: uppercase; letter-spacing: .1em; font-size: 12px; display: block; }
-  .kick { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-  .kick button { padding: 6px 10px; font-size: 13px; }
-  .banner { position: fixed; top: 0; left: 0; right: 0; text-align: center; background: var(--bad); padding: 6px; font-weight: 600; display: none; z-index: 9; }
+  .reactbar button { flex: 1; min-width: 0; max-width: 53px; font-size: 20px; padding: 4px 0; }
+  .reactbar button:active { transform: scale(.95); }
+  .times { display: flex; flex-direction: column; gap: 5px; width: 100%; max-width: 360px; }
+  .times div { display: flex; justify-content: space-between; gap: 5px; background: var(--phone-panel); border-left: 3px solid var(--c); border-radius: 8px; padding: 6px 10px; font-weight: 600; }
+  .times div.me { outline: 1px solid var(--phone-gold); }
+  .times b, .mytime { font-variant-numeric: tabular-nums; }
+  .mytime { font-size: 14px; font-weight: 800; color: #0d333b; background: var(--phone-aqua); padding: 5px 10px; border-radius: 20px; }
+  .award, .host-answer { background: #262741; border: 1px solid #9f8357; border-top: 2px solid var(--phone-gold); border-radius: 13px; padding: 9px 12px; overflow-wrap: anywhere; }
+  .award b, .host-answer-label { color: var(--phone-gold); text-transform: uppercase; letter-spacing: .12em; font-size: 11px; font-weight: 800; display: block; }
+  .host-answer-text { font-family: var(--phone-display); font-weight: 700; font-size: clamp(16px,4.7vw,24px); color: var(--phone-ink); margin-block: 3px; }
+  .judge-actions { display: flex; width: 100%; gap: 8px; }
+  .judge-actions button { flex: 1; padding: 12px 4px; font-size: clamp(15px,4.7vw,22px); color: #10413c; background: var(--phone-aqua); border: 1px solid #a9f9eb; }
+  .judge-actions button[data-judge="0"] { color: #491529; background: var(--phone-rose); border-color: #fdb7cb; }
+  .final-score-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; background: var(--panel); border: 1px solid var(--phone-stroke); padding: 7px 10px; border-radius: 12px; }
+  .final-score-row div { min-width: 0; overflow-wrap: anywhere; }
+  .kick { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+  .kick button { padding: 4px 11px; font-size: 13px; }
+  .banner { position: fixed; inset: 0 0 auto; z-index: 9; text-align: center; background: var(--phone-gold); color: var(--ink);
+    padding: calc(6px + env(safe-area-inset-top)) 6px 6px; font-weight: 800; display: none; }
+  @media (max-width: 380px) { #app { padding-inline: 12px; } .mini { gap: 4px; } }
+  @media (max-height: 560px) {
+    .top { min-height: 47px; padding-block: 5px; }
+    #app { padding-block: 9px; gap: 7px; }
+    .center { gap: 8px; }
+    .reactbar button { font-size: 16px; }
+    .captain { padding-block: 3px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
 </style>
 </head>
 <body>
-<div class="banner" id="conn">Reconnecting...</div>
+<div class="banner" id="conn" role="status">Reconnecting...</div>
 <div class="top" id="top" style="display:none"></div>
-<div id="app"></div>
+<main id="app"></main>
 <div class="reactbar" id="reactbar"></div>
 <div class="captain" id="captain"></div>
 <div class="sheet" id="scores"></div>
@@ -110,22 +190,30 @@ function showJoin(error) {
   document.getElementById('top').style.display = 'none';
   app.innerHTML = `
     <div class="center">
-      <div class="logo">BUZZ<br>WORTHY</div>
-      <div class="stack">
-        <input id="room" placeholder="Room code" maxlength="4" autocapitalize="characters" value="${BW.esc(room)}" style="text-transform:uppercase;text-align:center;letter-spacing:.3em;font-family:var(--display);font-weight:900">
-        <input id="name" placeholder="Your name" maxlength="16" value="${BW.esc(load('bw-name') || '')}">
+      <div class="brand">
+        <div class="eyebrow">The trivia game show</div>
+        <h1 class="logo" aria-label="Buzzworthy">BUZZ<br><span>WORTHY</span></h1>
+        <p class="muted">Big screen. Fast thumbs.</p>
+      </div>
+      <div class="stack join-fields">
+        <label><span class="field-label">Room code</span><input id="room" placeholder="Code from the TV" maxlength="4" autocapitalize="characters" autocorrect="off" spellcheck="false" value="${BW.esc(room)}"></label>
+        <label><span class="field-label">Your name</span><input id="name" placeholder="Name to show on TV" maxlength="16" value="${BW.esc(load('bw-name') || '')}"></label>
         <button id="joinbtn">Join as a player</button>
         <button id="hostbtn" class="ghost">Join as the host</button>
         <div class="muted" style="font-size:13px;text-align:center">The host reads the clues, sees the answers, and decides who's right. Players then answer out loud.</div>
-        <div class="err">${BW.esc(error || '')}</div>
+        <div class="err" role="status">${BW.esc(error || '')}</div>
       </div>
     </div>`;
   const go = async (asHost) => {
     const r = document.getElementById('room').value.trim().toUpperCase();
     const n = document.getElementById('name').value.trim();
     if (!r || !n) return showJoin('Enter the room code and your name.');
+    const buttons = [document.getElementById('joinbtn'), document.getElementById('hostbtn')];
+    if (buttons.some((b) => b.disabled)) return;
+    buttons.forEach((b) => { b.disabled = true; });
+    buttons[asHost ? 1 : 0].textContent = 'Joining…';
     const savedPid = load('bw-pid-' + r);
-    const res = await BW.post('/api/join', { room: r, name: n, pid: savedPid, host: !!asHost });
+    const res = await BW.post('/api/join', { room: r, name: n, pid: savedPid, host: !!asHost }).catch(() => ({ error: 'Could not connect. Try again.' }));
     if (res.error) return showJoin(res.error);
     room = r; pid = res.pid;
     store('bw-room', r); store('bw-name', n); store('bw-pid-' + r, pid); store('bw-host-' + r, asHost ? '1' : '');
@@ -289,7 +377,7 @@ function answerForm(key, type, placeholder, extraHtml = '') {
   setScreen(key, `
     <div class="stack" style="margin:0 auto">
       ${extraHtml}
-      <input id="ans" placeholder="${placeholder}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
+      <input id="ans" aria-label="${placeholder}" placeholder="${placeholder}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
       <button id="send">Lock it in</button>
       <div class="timer"><i data-timer-bar data-total="${S.duration}"></i></div>
       <div class="muted" style="text-align:center">No need to phrase it as a question. Small typos are OK.</div>
@@ -307,14 +395,14 @@ function wagerForm(key, type, min, max, extraHtml = '') {
     <div class="stack" style="margin:auto">
       ${extraHtml}
       <div class="msg">Wager between ${BW.money(min)} and ${BW.money(max)}</div>
-      <input id="wager" type="number" inputmode="numeric" min="${min}" max="${max}" placeholder="Amount" style="text-align:center;font-family:var(--display);font-weight:900;font-size:28px">
+      <input id="wager" aria-label="Wager amount" type="number" inputmode="numeric" min="${min}" max="${max}" placeholder="Amount" style="text-align:center;font-family:var(--display);font-weight:900;font-size:28px">
       <div class="quick">
         <button class="ghost" data-w="${min}">Min</button>
         <button class="ghost" data-w="${Math.round(max / 2)}">Half</button>
         <button class="ghost" data-w="${max}">All in</button>
       </div>
       <button id="wbtn">Place wager</button>
-      <div class="err" id="werr"></div>
+      <div class="err" id="werr" role="status"></div>
     </div>`, () => {
       const input = document.getElementById('wager');
       app.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { input.value = b.dataset.w; }));
@@ -380,7 +468,7 @@ function render() {
         ${packControls(s)}
       </div>` : s.draft ? `<div class="muted">Board: ${s.draft.flat().map(BW.esc).join(', ')}</div>`
         : `<div class="muted">Packs: ${s.packs.filter((pk) => pk.selected).map((pk) => BW.esc(pk.title)).join(', ')}</div>`;
-    return setScreen('lobby-' + s.players.map((p) => p.id).join('') + s.me.isCaptain + setupKey(s), `<div class="center" style="overflow:auto">
+    return setScreen('lobby-' + s.players.map((p) => p.id).join('') + s.me.isCaptain + setupKey(s), `<div class="center">
       <div class="logo">YOU'RE IN!</div>
       <div class="msg">${s.players.length} player${s.players.length === 1 ? '' : 's'} in the room</div>
       <div class="muted">${s.me.isCaptain ? 'You are the captain. Choose question packs, then tap Start game when everyone has joined.' : 'Waiting for the captain to start the game...'}</div>
@@ -405,7 +493,7 @@ function render() {
         <div class="msg" style="text-align:center">Your pick!</div>
         <div class="mini">
           ${s.board.map((cc, ci) => `<div class="h" style="--col:var(--c${ci})">${BW.esc(cc.name)}</div>`).join('')}
-          ${[0, 1, 2, 3, 4].map((ri) => s.board.map((cc, ci) => `<button style="--col:var(--c${ci})" data-pick="${ci},${ri}" ${cc.clues[ri].used ? 'disabled' : ''}>${cc.clues[ri].value}</button>`).join('')).join('')}
+          ${[0, 1, 2, 3, 4].map((ri) => s.board.map((cc, ci) => `<button style="--col:var(--c${ci})" aria-label="${BW.esc(cc.name)}, ${BW.money(cc.clues[ri].value)}" data-pick="${ci},${ri}" ${cc.clues[ri].used ? 'disabled' : ''}>${cc.clues[ri].value}</button>`).join('')).join('')}
         </div>`);
     }
     return setScreen('board-wait-' + s.controllerId, `<div class="center">
@@ -439,7 +527,7 @@ function render() {
         if (!['reading', 'open', 'answering'].includes(S.phase)) return;
         const r = await act('buzz');
         const say = (msg, ms) => { flash = msg; screenKey = ''; render(); setTimeout(() => { if (flash === msg) { flash = ''; screenKey = ''; render(); } }, ms); };
-        if (r.result === 'early') say('Too early! Wait for the red button.', 900);
+        if (r.result === 'early') say('Too early! Wait for BUZZ!', 900);
         if (r.result === 'late') say(`Beaten to it! Your time: ${(r.ms / 1000).toFixed(2)}s`, 2500);
       });
     });
@@ -514,18 +602,18 @@ function render() {
 // ---------- host screens ----------
 function renderHost() {
   const s = S, ph = s.phase, c = s.clue, sec = s.secret || {};
-  const ansBox = (a, alt) => `<div style="background:rgba(255,209,102,.12);border:2px solid var(--sun);border-radius:14px;padding:10px 14px">
-      <div class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.1em">Answer (only you can see this)</div>
-      <div style="font-family:var(--display);font-weight:900;font-size:24px;color:var(--sun)">${BW.esc(a || '')}</div>
+  const ansBox = (a, alt) => `<div class="host-answer">
+      <div class="host-answer-label">Answer · host only</div>
+      <div class="host-answer-text">${BW.esc(a || '')}</div>
       ${alt && alt.length ? `<div class="muted" style="font-size:13px">Also accept: ${alt.map(BW.esc).join(', ')}</div>` : ''}</div>`;
   const clueBlock = () => `<div class="cat">${BW.esc(c.cat)} · ${c.dd ? 'Daily Double' + (c.wager ? ' · wager ' + BW.money(c.wager) : '') : '$' + c.value}</div>
       <div class="clueq" style="font-size:20px">${BW.esc(sec.q || c.q || '')}</div>${ansBox(sec.answer, sec.alt)}`;
-  const judgeBtns = `<div style="display:flex;gap:10px">
-      <button data-judge="1" style="flex:1;padding:22px 0;font-size:22px;background:var(--good);color:#06241b">&#10003; Correct</button>
-      <button data-judge="0" style="flex:1;padding:22px 0;font-size:22px;background:var(--bad)">&#10007; Wrong</button></div>`;
+  const judgeBtns = `<div class="judge-actions">
+      <button data-judge="1">&#10003; Correct</button>
+      <button data-judge="0">&#10007; Wrong</button></div>`;
 
   if (ph === 'lobby') {
-    return setScreen('h-lobby-' + s.players.map((p) => p.id).join('') + setupKey(s) + s.answerTime, `<div class="center" style="overflow:auto">
+    return setScreen('h-lobby-' + s.players.map((p) => p.id).join('') + setupKey(s) + s.answerTime, `<div class="center">
       <div class="logo">YOU'RE THE HOST</div>
       ${kickButtons(s)}
       <div class="msg">${s.players.length} player${s.players.length === 1 ? '' : 's'} joined</div>
@@ -543,10 +631,10 @@ function renderHost() {
     const key = 'h-board-' + s.round + s.controllerId + s.board.map((cc) => cc.clues.map((x) => (x.used ? 1 : 0)).join('')).join('') + JSON.stringify(dd);
     return setScreen(key, `
       <div class="msg" style="text-align:center">Ask <b>${pname(s.controllerId)}</b> for a pick.</div>
-      <div class="muted" style="text-align:center;font-size:13px">They say a category and an amount, then you tap it here.${ddLeft ? ` White tiles are Daily Doubles (${ddLeft} left, only you can see them).` : ''}</div>
+      <div class="muted" style="text-align:center;font-size:13px">They say a category and an amount, then you tap it here.${ddLeft ? ` Gold tiles are Daily Doubles (${ddLeft} left, only you can see them).` : ''}</div>
       <div class="mini">
         ${s.board.map((cc, ci) => `<div class="h" style="--col:var(--c${ci})">${BW.esc(cc.name)}</div>`).join('')}
-        ${[0, 1, 2, 3, 4].map((ri) => s.board.map((cc, ci) => `<button style="--col:var(--c${ci})" class="${dd[ci] && dd[ci][ri] ? 'dd' : ''}" data-pick="${ci},${ri}" ${cc.clues[ri].used ? 'disabled' : ''}>${cc.clues[ri].value}</button>`).join('')).join('')}
+        ${[0, 1, 2, 3, 4].map((ri) => s.board.map((cc, ci) => `<button style="--col:var(--c${ci})" class="${dd[ci] && dd[ci][ri] ? 'dd' : ''}" aria-label="${BW.esc(cc.name)}, ${BW.money(cc.clues[ri].value)}${dd[ci] && dd[ci][ri] ? ', Daily Double' : ''}" data-pick="${ci},${ri}" ${cc.clues[ri].used ? 'disabled' : ''}>${cc.clues[ri].value}</button>`).join('')).join('')}
       </div>`);
   }
   if (ph === 'reading') {
@@ -613,7 +701,7 @@ function renderHost() {
   }
   if (ph === 'final-reveal' || ph === 'gameover') {
     const f = s.final;
-    const rows = f ? f.reveals.map((r) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel);padding:10px 12px;border-radius:12px">
+    const rows = f ? f.reveals.map((r) => `<div class="final-score-row">
         <div><b>${pname(r.id)}</b>: "${BW.esc(r.answer)}" <span class="${r.correct ? 'ok' : 'no'}">${r.correct ? '&#10003;' : '&#10007;'}</span></div>
         <button class="ghost" style="padding:6px 10px;font-size:13px" data-act="finalOverride" data-pid="${r.id}">Flip</button></div>`).join('') : '';
     const key = 'h-fr-' + ph + (f ? f.reveals.map((r) => r.correct).join('') : '');
@@ -636,7 +724,7 @@ BW.startTimerLoop(() => S);
   const savedPid = room && load('bw-pid-' + room);
   const name = load('bw-name');
   if (room && savedPid && name) {
-    const res = await BW.post('/api/join', { room, name, pid: savedPid, host: load('bw-host-' + room) === '1' });
+    const res = await BW.post('/api/join', { room, name, pid: savedPid, host: load('bw-host-' + room) === '1' }).catch(() => ({ error: 'Could not reconnect. Try joining again.' }));
     if (!res.error) { pid = res.pid; return start(); }
     if (/not found/i.test(res.error)) room = '';
   }

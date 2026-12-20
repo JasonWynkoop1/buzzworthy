@@ -300,7 +300,7 @@
      "a": "Nitrogen"
     },
     {
-     "q": "This is the only metal that is liquid at room temperature.",
+     "q": "This metal, whose chemical symbol is Hg, is liquid at 20°C.",
      "a": "Mercury"
     }
    ]
@@ -533,7 +533,7 @@
      ]
     },
     {
-     "q": "In this fish species, the males carry and give birth to the young.",
+     "q": "In this group of fish with horse-shaped heads, males carry and give birth to the young.",
      "a": "Seahorse",
      "alt": [
       "sea horse",

@@ -37,6 +37,7 @@ final class RealtimeClient: NSObject, URLSessionWebSocketDelegate {
     func connect() {
         reconnectWork?.cancel()
         task?.cancel(with: .goingAway, reason: nil)
+        setUp(false)
         var base = Config.supabaseURL
         base = base.replacingOccurrences(of: "https://", with: "wss://")
         let key = Config.supabaseKey.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? Config.supabaseKey
@@ -108,8 +109,13 @@ final class RealtimeClient: NSObject, URLSessionWebSocketDelegate {
     }
 
     private func write(_ text: String) {
-        task?.send(.string(text)) { [weak self] error in
-            if error != nil { DispatchQueue.main.async { self?.dropped() } }
+        guard let sendingTask = task else { return }
+        sendingTask.send(.string(text)) { [weak self, weak sendingTask] error in
+            guard error != nil else { return }
+            DispatchQueue.main.async {
+                guard let self = self, let sendingTask = sendingTask, self.task === sendingTask else { return }
+                self.dropped()
+            }
         }
     }
 
@@ -142,6 +148,7 @@ final class RealtimeClient: NSObject, URLSessionWebSocketDelegate {
             write(#"{"topic":"realtime:\#(ch.name)","event":"phx_leave","payload":{},"ref":"\#(nextRef())","join_ref":"\#(ch.joinRef!)"}"#)
         }
         channels.removeAll()
+        setUp(false)
     }
 
     private func sendJoin(_ ch: Channel) {
@@ -202,8 +209,9 @@ final class RealtimeClient: NSObject, URLSessionWebSocketDelegate {
             if let ch = channel(forTopic: topic), ref != nil, ref == ch.joinRef {
                 if payload["status"] as? String == "ok" {
                     ch.joined = true
-                    setUp(true)
+                    // Replay older queued messages before publishing a fresh snapshot.
                     flushQueue(ch)
+                    setUp(true)
                 } else {
                     NSLog("Buzzworthy: join refused for \(ch.name): \(payload)")
                     rejoinLater(ch)
@@ -224,8 +232,10 @@ final class RealtimeClient: NSObject, URLSessionWebSocketDelegate {
 
     private func rejoinLater(_ ch: Channel) {
         ch.joined = false
+        ch.joinRef = nil
+        setUp(channels.values.contains { $0.joined })
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-            guard let self = self, self.channels[ch.name] === ch, !ch.joined else { return }
+            guard let self = self, self.channels[ch.name] === ch, !ch.joined, ch.joinRef == nil else { return }
             self.sendJoin(ch)
         }
     }

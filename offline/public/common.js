@@ -36,22 +36,34 @@ const BW = {
       if (params.tvKey) { onStatus && onStatus(true); return Cloud.tvSubscribe(onState); }
       return Cloud.phoneSubscribe(params, onState, onStatus);
     }
-    let es;
+    let es, retry;
+    let stopped = false;
     const open = () => {
-      es = new EventSource('/events?' + new URLSearchParams(params));
-      es.onopen = () => onStatus && onStatus(true);
-      es.onmessage = (e) => {
+      if (stopped) return;
+      const stream = new EventSource('/events?' + new URLSearchParams(params));
+      es = stream;
+      const current = () => !stopped && es === stream;
+      stream.onopen = () => { if (current() && onStatus) onStatus(true); };
+      stream.onmessage = (e) => {
+        if (!current()) return;
         const s = JSON.parse(e.data);
         s._skew = Date.now() - s.now;
         onState(s);
       };
-      es.onerror = () => {
-        onStatus && onStatus(false);
-        if (es.readyState === EventSource.CLOSED) setTimeout(open, 2000);
+      stream.onerror = () => {
+        if (!current()) return;
+        if (onStatus) onStatus(false);
+        if (current() && stream.readyState === EventSource.CLOSED && retry == null) {
+          retry = setTimeout(() => { retry = null; open(); }, 2000);
+        }
       };
     };
     open();
-    return () => es && es.close();
+    return () => {
+      stopped = true;
+      clearTimeout(retry);
+      es?.close();
+    };
   },
   remaining(s) {
     if (!s || !s.deadline) return null;

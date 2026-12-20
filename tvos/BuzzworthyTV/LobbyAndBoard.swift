@@ -10,8 +10,14 @@ struct LobbyView: View {
         HStack(alignment: .center, spacing: 70) {
             // The era row and board builder need room, so the logo shrinks when they show.
             let compact = s.hasArchive == true || s.draft != nil
-            VStack(alignment: .leading, spacing: compact ? 20 : 26) {
-                Wordmark(size: compact ? 92 : 124, stacked: true)
+            VStack(alignment: .leading, spacing: compact ? 15 : 22) {
+                HStack(spacing: 12) {
+                    Capsule().fill(Theme.yellow).frame(width: 32, height: 3).accessibilityHidden(true)
+                    Eyebrow(text: "Game Night", color: Theme.yellow, size: 17)
+                }
+                Wordmark(size: compact ? 76 : 118, stacked: true)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Buzzworthy")
                 if !compact {
                     Text("The trivia showdown where your phone is the buzzer.")
                         .font(Theme.body(30)).foregroundColor(Theme.muted)
@@ -27,24 +33,25 @@ struct LobbyView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             VStack(spacing: 22) {
-                Eyebrow(text: "Scan to join", color: Theme.text)
+                Eyebrow(text: "Player check-in", color: Theme.yellow, size: 17)
+                Text("Scan to join").font(Theme.title(36))
                 if let img = QRCode.image(for: host.joinURL) {
                     Image(uiImage: img)
                         .interpolation(.none)
                         .resizable()
-                        .frame(width: 330, height: 330)
-                        .padding(20)
+                        .frame(width: 284, height: 284)
+                        .padding(17)
+                        .accessibilityHidden(true)
                         .background(RoundedRectangle(cornerRadius: 26).fill(Color.white))
                 }
                 VStack(spacing: 12) {
                     Eyebrow(text: "or enter the room code at", size: 16)
                     Text("\(Config.joinSite)/play").font(Theme.body(26, .semibold))
-                    CodeTiles(code: s.code, size: 92)
+                    CodeTiles(code: s.code, size: 82)
                 }
             }
-            .padding(.horizontal, 48).padding(.vertical, 40)
-            .background(RoundedRectangle(cornerRadius: 40).fill(Theme.surface))
-            .overlay(RoundedRectangle(cornerRadius: 40).stroke(Theme.line, lineWidth: 1))
+            .padding(.horizontal, 34).padding(.vertical, 32)
+            .modifier(BroadcastPanel(accent: Theme.yellow.opacity(0.46), radius: 30))
         }
     }
 }
@@ -285,19 +292,23 @@ struct BoardView: View {
                     VStack(spacing: gap) {
                         HStack(spacing: gap) {
                             ForEach(board.indices, id: \.self) { ci in
-                                Text(board[ci].name.uppercased())
-                                    .font(Theme.body(26, .heavy))
-                                    .kerning(1)
-                                    .multilineTextAlignment(.center)
-                                    .lineLimit(2)
-                                    .minimumScaleFactor(0.6)
-                                    .padding(.horizontal, 12)
-                                    .frame(width: w, height: h * 1.1)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 16).fill(Theme.surface)
-                                            .overlay(alignment: .bottom) { Rectangle().fill(Theme.column(ci)).frame(height: 7) }
-                                            .clipShape(RoundedRectangle(cornerRadius: 16))
-                                    )
+                                VStack(spacing: 5) {
+                                    Eyebrow(text: "Category " + String(format: "%02d", ci + 1), color: Theme.column(ci), size: 13)
+                                        .accessibilityHidden(true)
+                                    Text(board[ci].name.uppercased())
+                                        .font(Theme.body(25, .heavy))
+                                        .kerning(0.8)
+                                        .multilineTextAlignment(.center)
+                                        .lineLimit(2)
+                                        .minimumScaleFactor(0.6)
+                                }
+                                .padding(.horizontal, 12)
+                                .frame(width: w, height: h * 1.1)
+                                .background(Theme.panelGradient, in: RoundedRectangle(cornerRadius: 14))
+                                .overlay(alignment: .top) {
+                                    Capsule().fill(Theme.column(ci)).frame(height: 2).padding(.horizontal, 15)
+                                        .accessibilityHidden(true)
+                                }
                             }
                         }
                         ForEach(0..<5, id: \.self) { ri in
@@ -306,6 +317,7 @@ struct BoardView: View {
                                     TileView(tile: board[ci].clues[ri], color: Theme.column(ci), width: w, height: h) {
                                         host.act(["type": "pick", "ci": ci, "ri": ri])
                                     }
+                                    .accessibilityLabel(Text("\(board[ci].name), \(money(board[ci].clues[ri].value))" + (board[ci].clues[ri].used ? ", played" : "")))
                                 }
                             }
                         }
@@ -334,8 +346,13 @@ struct TileView: View {
 
     var body: some View {
         if tile.used {
-            RoundedRectangle(cornerRadius: 16)
-                .strokeBorder(Theme.line, lineWidth: 2)
+            RoundedRectangle(cornerRadius: 14)
+                .fill(Theme.ink.opacity(0.58))
+                .overlay {
+                    Image(systemName: "checkmark")
+                        .font(Theme.body(21, .semibold))
+                        .foregroundColor(Theme.muted.opacity(0.44))
+                }
                 .frame(width: width, height: height)
         } else {
             Button(action: pick) {
@@ -362,22 +379,23 @@ struct TileStyle: ButtonStyle {
         let configuration: ButtonStyle.Configuration
         let color: Color
         @Environment(\.isFocused) private var focused
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
+            let shape = RoundedRectangle(cornerRadius: 14)
+            let fill = LinearGradient(
+                colors: focused ? [Theme.yellow, Theme.yellow.opacity(0.88)] : [Theme.surface2, Theme.surface],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
             configuration.label
-                .foregroundColor(Theme.ink)
-                .background(
-                    RoundedRectangle(cornerRadius: 16).fill(color)
-                        .shadow(color: .black.opacity(focused ? 0.55 : 0), radius: 18, y: 12)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16)
-                                .fill(LinearGradient(colors: [.white.opacity(0.22), .clear, .black.opacity(0.14)], startPoint: .top, endPoint: .bottom))
-                        )
-                )
-                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.white, lineWidth: focused ? 6 : 0))
-                .scaleEffect(configuration.isPressed ? 1.0 : (focused ? 1.1 : 1))
+                .foregroundColor(focused ? Theme.ink : Theme.yellow)
+                .background(fill, in: shape)
+                .overlay(shape.strokeBorder(focused ? Theme.text : color.opacity(0.22), lineWidth: focused ? 3 : 1)
+                    .allowsHitTesting(false))
+                .shadow(color: Theme.ink.opacity(focused ? 0.75 : 0.30), radius: focused ? 16 : 5, y: focused ? 8 : 3)
+                .scaleEffect(reduceMotion ? 1 : (configuration.isPressed ? 0.98 : (focused ? 1.05 : 1)))
                 .zIndex(focused ? 1 : 0)
-                .animation(.easeOut(duration: 0.12), value: focused)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: focused)
         }
     }
 }
