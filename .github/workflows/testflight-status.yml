@@ -32,7 +32,8 @@ jobs:
               key.flush()
               os.environ["ASC_KEY_PATH"] = key.name
               app = get("apps", **{"filter[bundleId]":"com.buzzworthy.party.tv"})[0]["id"]
-              for b in get("builds", **{"filter[app]":app,"sort":"-uploadedDate","limit":3}):
+              builds = get("builds", **{"filter[app]":app,"sort":"-uploadedDate","limit":5})
+              for b in builds:
                   a = b["attributes"]
                   detail = get("builds/"+b["id"]+"/buildBetaDetail")["attributes"]
                   print("TestFlight build", a["version"], a["processingState"], detail["internalBuildState"], "expired", a["expired"])
@@ -40,4 +41,26 @@ jobs:
                   g=group["attributes"]
                   if g["isInternalGroup"]:
                       print("Internal group automatic distribution:",g.get("hasAccessToAllBuilds"))
+                      gid = group["id"]
+                      print("Family group:",g.get("name") == "Family")
+                      testers = get("betaGroups/"+gid+"/betaTesters",limit=200)
+                      print("Tester count:",len(testers))
+                      print("Tester states:",[t["attributes"].get("state") for t in testers])
+                      def optional(path,**params):
+                          st, result = call("GET","/v1/"+path,params=params)
+                          if st != 200:
+                              print("Unavailable endpoint:",path.split("/")[-1],st)
+                              return []
+                          return result.get("data") or []
+                      versions = optional("betaGroups/"+gid+"/builds",limit=200)
+                      print("Group builds:",[b["attributes"]["version"] for b in versions if b["id"] in [r["id"] for r in builds]])
+                      for b in builds[:3]:
+                          v = b["attributes"]
+                          pr = optional("builds/"+b["id"]+"/preReleaseVersion")
+                          print("Release:",v["version"],"minimum OS",v.get("minOsVersion"),"train",pr["attributes"] if pr else None)
+                          links = optional("builds/"+b["id"]+"/betaGroups")
+                          print("Linked internal group:",any(x["id"]==gid for x in links))
+                      for tester in testers[:5]:
+                          assigned = optional("betaTesters/"+tester["id"]+"/builds",limit=200)
+                          print("Tester builds:",[b["attributes"]["version"] for b in assigned if b["id"] in [r["id"] for r in builds]])
           PY
