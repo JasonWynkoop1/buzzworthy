@@ -2,6 +2,8 @@ const main = document.querySelector('main');
 const statusLine = document.querySelector('#status');
 const params = new URLSearchParams(location.search);
 const isPhone = params.has('join');
+const practice = !isPhone && params.has('solo');
+const saveKey = practice ? 'blitzSolo' : 'blitzGame';
 const escapeText = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), n=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[n%24]).join('');
 const shuffle = values => {
@@ -16,12 +18,12 @@ const ball = '<img class="ball" src="/midnight/BlitzCrystal.png" alt="">';
 const logo = '<h1 class="title" aria-label="Ball Drop Blitz">BALL DR'+ball+'P<strong>BLITZ</strong></h1>';
 const btn = (action,label,cls='light',attrs='') => '<button class="'+cls+'" data-do="'+action+'" '+attrs+'>'+label+'</button>';
 const nameForm = label => '<form><input aria-label="'+label+'" placeholder="'+label+'" maxlength="18" required autocomplete="off"><button type="submit">'+(isPhone?'Join':'Add')+'</button></form>';
-let game = !isPhone && JSON.parse(sessionStorage.getItem('blitzGame')) || {
+let game = !isPhone && JSON.parse(sessionStorage.getItem(saveKey)) || {
   room:randomCode(),phase:'lobby',teams:false,local:false,players:[],round:0,deck:[],bags:{}
 };
 const room = isPhone ? params.get('join').toUpperCase() : game.room;
 const key = 'blitz-'+room;
-const id = localStorage.getItem(key) || crypto.randomUUID();
+const id = practice ? 'solo' : localStorage.getItem(key) || crypto.randomUUID();
 if(isPhone) localStorage.setItem(key,id);
 let channel, connected=false, lastSeen=0, lastView='', pending=null, bank, qr='', sound;
 const points = () => game.round>=9 ? 200 : 100;
@@ -40,7 +42,7 @@ function broadcast(){
       correct:phase==='ask'?null:card.correct}} : {}});
 }
 function update(){
-  sessionStorage.setItem('blitzGame',JSON.stringify(game));
+  sessionStorage.setItem(saveKey,JSON.stringify(game));
   render();
   broadcast();
 }
@@ -146,6 +148,12 @@ function names(){
   }).join('')+'</div>';
 }
 function lobby(){
+  if(practice){
+    main.innerHTML='<section class="stack"><div class="kicker">✦ SOLO PLAY ✦</div>'+logo+
+      '<h3>How well do you remember 2026?</h3><p>Pick an answer in 20 seconds. Use your star once to double a correct answer. The last three questions are worth 200 points each.</p>'+
+      btn('start','Start solo game','primary')+'<a href="/blitz">Play with friends</a></section>';
+    return;
+  }
   const who=game.teams?'Team name':'Your name';
   if(isPhone){
     main.innerHTML='<div class="stack">'+logo+'<h3>'+(game.teams?'Teams':'Individuals')+' · '+room+'</h3>'+
@@ -165,7 +173,7 @@ function lobby(){
     '<div class="switch">'+btn('solo','Individuals','','aria-pressed="'+!game.teams+'"')+btn('teams','Teams','','aria-pressed="'+game.teams+'"')+'</div>'+
     (game.players.length?names():'<p>'+(game.local?'Add a name to start.':game.teams?'Share one phone per team.':'Everyone plays on their own phone.')+'</p>')+
     btn('start',game.players.length?'Start game  ›':'Waiting for '+(game.teams?'teams':'players'),'primary',game.players.length?'':'disabled')+
-    '</section><section class="ticket">'+ticket+btn('local',game.local?'Use phones instead':'Play without phones','link')+'</section></div>';
+    '</section><section class="ticket">'+ticket+btn('local',game.local?'Use phones instead':'Play without phones','link')+'<a href="/blitz?solo">Try solo</a>'+'</section></div>';
 }
 function render(){
   const {phase,round,players,teams,local}=game;
@@ -180,8 +188,8 @@ function render(){
   if(phase==='finish'){
     const top=ranking()[0].score;
     const winners=players.filter(p=>p.score===top).map(p=>escapeText(p.name));
-    main.innerHTML='<section class="stack"><div class="kicker">✦ HAPPY 2027 ✦</div><h1 class="finish">'+winners.join(' & ')+'</h1><h3>'+
-      (winners.length>1?'Tie for first':'Winner')+' · '+top+' points</h3>'+names()+
+    main.innerHTML='<section class="stack"><div class="kicker">✦ HAPPY 2027 ✦</div><h1 class="finish">'+(practice?'You scored '+top+'!':winners.join(' & '))+'</h1><h3>'+
+      (practice?'Solo game':winners.length>1?'Tie for first':'Winner')+' · '+top+' points</h3>'+names()+
       (isPhone?'':btn('again','Play again','primary')+btn('lobby','Back to lobby'))+'</section>';
     return;
   }
@@ -191,11 +199,11 @@ function render(){
     const votes=!open&&!local ? players.filter(p=>p.pick===i).length : 0;
     const tally=votes?'<small class="votes">'+votes+(votes===1?' vote':' votes')+'</small>':'';
     const label='<b>'+('ABCD'[i])+'</b>'+escapeText(a)+(!open&&i===card.correct?' ✓':'')+tally;
-    return isPhone&&open ? btn('pick',label,cls,'data-i="'+i+'" '+(pick!==null||pending?'disabled':'')):
+    return (isPhone||practice)&&open ? btn('pick',label,cls,'data-i="'+i+'" '+(pick!==null||pending?'disabled':'')):
       '<div class="'+cls+'">'+label+'</div>';
   }).join('');
   let footer='';
-  if(isPhone){
+  if(isPhone||practice){
     const starred=player().starRound===round;
     const armed=armedTurn===game.turn;
     const available=open && game.stars && pick===null && !pending && player().starRound===-1;
@@ -206,6 +214,7 @@ function render(){
     footer=starButton+'<h3 role="status">'+(open?(pick!==null?(starred?'★ 2× locked · ':'Locked in · ')+ 'ABCD'[pick]:pending?'Sending…':'Tap your answer'):
       pick===card.correct?'Correct! +'+points()*(starred?2:1):pick===null?'Time’s up':'Answer · '+ 'ABCD'[card.correct])+'</h3>'+
       '<p>'+rank+escapeText(player().name)+' · '+player().score+' points</p>';
+    if(practice&&!open)footer+=btn('next',round===11?'Start the ball drop':'Next question  ›','primary');
   }else if(open){
     footer='<div class="row">'+(local?'Write down A, B, C or D':players.filter(p=>p.pick!==null).length+' of '+players.length+' locked in')+btn('reveal','Reveal answer')+'</div>';
   }else{
@@ -259,7 +268,14 @@ main.addEventListener('click',e=>{
   const button=e.target.closest('[data-do]');
   if(!button)return;
   const {do:action,id:pid,i}=button.dataset;
-  if(isPhone){
+  if(practice && game.phase==='ask' && action==='pick'){
+    if(Date.now()<game.until && player().pick===null){
+      player().pick=Number(i);
+      if(armedTurn===game.turn && player().starRound===-1)player().starRound=game.round;
+    }
+    return reveal();
+  }
+  if(isPhone || (practice && action==='star')){
     if(action==='star'&&!pending){armedTurn=armedTurn===game.turn?null:game.turn;render();return;}
     if(action==='pick'&&!pending&&player()?.pick===null){
       pending={id,turn:game.turn,pick:Number(i),star:armedTurn===game.turn};send('play',pending);render();
@@ -301,9 +317,14 @@ async function init(){
     main.innerHTML='<section class="stack">'+logo+'<h3>Joining '+room+'…</h3><a href="?join">Change room code</a></section>';
   }else{
     bank=await (await fetch('/midnight/questions.json')).json();
+    if(practice){
+      game.local=true;
+      game.stars=true;
+      if(!game.players.length)game.players.push({id,name:'You',score:0,pick:null});
+    }
     update();
   }
-  connect();
+  if(!practice)connect();
   setInterval(tick,150);
 }
 init().catch(()=>statusLine.textContent='Could not load the game. Refresh to retry.');
