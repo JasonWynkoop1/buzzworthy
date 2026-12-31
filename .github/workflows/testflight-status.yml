@@ -52,15 +52,10 @@ jobs:
                               print("Unavailable endpoint:",path.split("/")[-1],st)
                               return []
                           return result.get("data") or []
-                      versions = optional("betaGroups/"+gid+"/builds",limit=200)
+                      versions = get("betaGroups/"+gid+"/builds",limit=200)
                       print("Group builds:",[b["attributes"]["version"] for b in versions if b["id"] in [r["id"] for r in builds]])
                       for b in builds[:3]:
                           v = b["attributes"]
                           pr = optional("builds/"+b["id"]+"/preReleaseVersion")
                           print("Release:",v["version"],"minimum OS",v.get("minOsVersion"),"train",pr["attributes"] if pr else None)
-                          links = optional("builds/"+b["id"]+"/betaGroups")
-                          print("Linked internal group:",any(x["id"]==gid for x in links))
-                      for tester in testers[:5]:
-                          assigned = optional("betaTesters/"+tester["id"]+"/builds",limit=200)
-                          print("Tester builds:",[b["attributes"]["version"] for b in assigned if b["id"] in [r["id"] for r in builds]])
           PY
