@@ -48,3 +48,7 @@ test('five matches use all questions once and score each entry once per turn', (
   }
   assert.equal(seen.size,60);
 });
+
+test('Apple TV bundles the same Ball Drop Blitz games as the web', () => {
+  assert.deepEqual(require('../tvos/BuzzworthyTV/blitz.json'), bank);
+});

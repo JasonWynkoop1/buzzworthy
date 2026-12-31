@@ -41,7 +41,7 @@ final class SoundPlayer {
         syncTheme()
     }
 
-    private func wantTheme(_ on: Bool) {
+    func wantTheme(_ on: Bool) {
         themeWanted = on
         syncTheme()
     }

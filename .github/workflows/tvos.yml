@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - name: Show Xcode
@@ -23,7 +23,7 @@ jobs:
         run: |
           APP=$(find ~/Library/Developer/Xcode/DerivedData -name BuzzworthyTV.app -path '*Release-appletvos*' | head -1)
           ls "$APP"
-          for f in shim.js judge.js game.js rules.js archive.js hub.js default.json general.json Unbounded-Black.ttf Outfit-Regular.ttf theme.m4a Assets.car; do test -e "$APP/$f" || { echo "missing $f"; exit 1; }; done
+          for f in shim.js judge.js game.js rules.js archive.js hub.js blitz.json default.json general.json Unbounded-Black.ttf Outfit-Regular.ttf theme.m4a Assets.car; do test -e "$APP/$f" || { echo "missing $f"; exit 1; }; done
 
   protocol:
     runs-on: ubuntu-latest
@@ -40,7 +40,7 @@ jobs:
           node protocol-test.js
 
   simulator:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,7 +62,16 @@ jobs:
           xcrun simctl bootstatus "$DEV" -b
           sleep 75   # let the simulator finish its first-boot setup screen before we take pictures
           xcrun simctl install booted build/Build/Products/Debug-appletvsimulator/BuzzworthyTV.app
-          xcrun simctl launch --console booted com.buzzworthy.party.tv > applog.txt 2>&1 &
+          mkdir -p shots
+          xcrun simctl launch --console booted com.buzzworthy.party.tv -blitz-check > blitzlog.txt 2>&1 &
+          sleep 2
+          xcrun simctl io booted screenshot shots/blitz-picker.png
+          for i in $(seq 1 45); do grep -q BLITZ_ROOM blitzlog.txt && break; sleep 1; done
+          CODE=$(grep -o 'BLITZ_ROOM [A-Z]*' blitzlog.txt | head -1 | awk '{print $2}')
+          test -n "$CODE"
+          (cd ci && npm install --no-save @supabase/supabase-js@2 >/dev/null && node blitz-check.js "$CODE")
+          xcrun simctl terminate booted com.buzzworthy.party.tv
+          xcrun simctl launch --console booted com.buzzworthy.party.tv -classic > applog.txt 2>&1 &
           for i in $(seq 1 60); do grep -q BUZZWORTHY_ROOM applog.txt && break; sleep 1; done
           cat applog.txt | tail -20
           CODE=$(grep -o 'BUZZWORTHY_ROOM [A-Z]*' applog.txt | head -1 | awk '{print $2}')

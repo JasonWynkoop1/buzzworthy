@@ -215,7 +215,7 @@ function tick(){
   const falling=document.querySelector('.falling');
   if(falling)falling.style.top=(10-seconds)*8+'%';
   const rail=document.querySelector('.track i');
-  if(rail)rail.style.width=seconds*5+'%';
+  if(rail)rail.style.width=Math.min(100,seconds*100/(game.duration||20))+'%';
   if(isPhone)return;
   if(game.phase==='count'&&previousSecond!==n){
     previousSecond=n;

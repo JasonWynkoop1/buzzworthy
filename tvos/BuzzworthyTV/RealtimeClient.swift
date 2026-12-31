@@ -52,6 +52,16 @@ final class RealtimeClient: NSObject, URLSessionWebSocketDelegate {
         startHeartbeat()
     }
 
+    func disconnect() {
+        reconnectWork?.cancel()
+        heartbeatTimer?.invalidate()
+        task?.cancel(with: .goingAway, reason: nil)
+        task = nil
+        channels.removeAll()
+        session.invalidateAndCancel()
+        setUp(false)
+    }
+
     /// Reconnect right away if the link is down (for example after the app comes back to the front).
     func reconnectIfNeeded() {
         if !isUp || task == nil || task?.state != .running { retry = 0; connect() }

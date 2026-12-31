@@ -60,3 +60,9 @@ Open [Ball Drop Blitz](https://buzzworthy-one.vercel.app/blitz) in a browser on 
 The host advances the game on the shared screen. Each of 12 questions stays open for up to 20 seconds. The first nine are worth 100 points each and the last three are worth 200. Start the ball drop triggers a 10-second celebration at any time of day. Play again keeps the roster and draws fresh questions for five games total.
 
 This browser game uses a separate Realtime room. Keep the host tab open. The first answer in each entry of `web/midnight/questions.json` is correct. The game shuffles choices before showing them.
+
+### Apple TV
+
+In the Apple TV app, select Ball Drop Blitz at launch. The first button switches between individuals and teams. The timer switches between 20 and 40 seconds. Scan the TV code with one phone per entry or choose TV only for numbered seats and paper answers. Up to 12 entries can play. Press Play/Pause to start, reveal early or advance. Press Back during a match to return to the lobby with confirmation. The 10-second ball drop starts on command after the last reveal.
+
+The native host uses the bundled copy of the questions in `tvos/BuzzworthyTV/blitz.json`. Update both copies together.

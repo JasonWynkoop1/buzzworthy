@@ -8,16 +8,15 @@ struct BuzzworthyTVApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            GameNightView()
                 .environmentObject(host)
                 .onAppear {
                     // Keep the screen saver from covering the board mid-game.
                     UIApplication.shared.isIdleTimerDisabled = true
-                    host.start()
                 }
         }
         .onChange(of: scenePhase) { phase in
-            if phase == .active { host.appBecameActive() }
+            if phase == .active && host.state != nil { host.appBecameActive() }
         }
     }
 }
