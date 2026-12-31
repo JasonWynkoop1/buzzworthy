@@ -1,0 +1,529 @@
+{
+  "title": "2026 Rewind",
+  "description": "Play only 2026 trivia. Tap again to restore your packs.",
+  "selected": false,
+  "standalone": true,
+  "categories": [
+    {
+      "name": "Big Wins",
+      "clues": [
+        {
+          "q": "Seattle beat New England 29–13 in Super Bowl LX. Name Seattle’s team.",
+          "a": "Seattle Seahawks",
+          "alt": [
+            "Seahawks"
+          ]
+        },
+        {
+          "q": "Jalen Brunson won Finals MVP playing for this New York NBA team.",
+          "a": "New York Knicks",
+          "alt": [
+            "Knicks",
+            "Knickerbockers"
+          ]
+        },
+        {
+          "q": "This Milwaukee team finally won its first World Series, beating Tampa Bay in five games.",
+          "a": "Milwaukee Brewers",
+          "alt": [
+            "Brewers"
+          ]
+        },
+        {
+          "q": "This stormy Carolina team beat Vegas in six games to lift the Stanley Cup.",
+          "a": "Carolina Hurricanes",
+          "alt": [
+            "Hurricanes",
+            "Canes"
+          ]
+        },
+        {
+          "q": "This Seattle running back rushed for 135 yards and took home Super Bowl MVP.",
+          "a": "Kenneth Walker III",
+          "alt": [
+            "Kenneth Walker",
+            "Ken Walker",
+            "Walker",
+            "KW3"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Winter Gold",
+      "clues": [
+        {
+          "q": "Milan and Cortina hosted the Winter Games in this boot-shaped country.",
+          "a": "Italy",
+          "alt": [
+            "Italia"
+          ]
+        },
+        {
+          "q": "The U.S. men AND women beat Canada in overtime for gold in this sport.",
+          "a": "Ice hockey",
+          "alt": [
+            "Hockey"
+          ]
+        },
+        {
+          "q": "Alysa Liu came out of retirement and won Olympic gold in this sport.",
+          "a": "Figure skating",
+          "alt": [
+            "Figure skater",
+            "Ice skating"
+          ]
+        },
+        {
+          "q": "Norway’s Johannes Klæbo won six golds in this kind of skiing, where going uphill is part of the job.",
+          "a": "Cross-country skiing",
+          "alt": [
+            "Cross country",
+            "Nordic skiing",
+            "XC skiing"
+          ]
+        },
+        {
+          "q": "This U.S. forward scored the overtime winner in the men’s Olympic hockey final. Give his first and last name.",
+          "a": "Jack Hughes"
+        }
+      ]
+    },
+    {
+      "name": "World Cup",
+      "clues": [
+        {
+          "q": "The U.S. and Mexico co-hosted with this neighbor to the north.",
+          "a": "Canada"
+        },
+        {
+          "q": "Lionel Messi’s defending champion team fell one goal short in the final.",
+          "a": "Argentina"
+        },
+        {
+          "q": "The final was billed as New York New Jersey. In which state did the players actually take the field?",
+          "a": "New Jersey",
+          "alt": [
+            "NJ",
+            "Jersey"
+          ]
+        },
+        {
+          "q": "The tournament expanded from 32 national teams to this many.",
+          "a": "48",
+          "alt": [
+            "forty eight"
+          ]
+        },
+        {
+          "q": "This Barcelona forward scored the only goal of the final in the 106th minute.",
+          "a": "Ferran Torres",
+          "alt": [
+            "Torres"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Oscar Night",
+      "clues": [
+        {
+          "q": "This Best Animated Feature winner gave us the song “Golden” and a trio named HUNTR/X.",
+          "a": "KPop Demon Hunters",
+          "alt": [
+            "K-pop Demon Hunters"
+          ]
+        },
+        {
+          "q": "This redheaded late-night comedian returned to host the Oscars.",
+          "a": "Conan O’Brien",
+          "alt": [
+            "Conan"
+          ]
+        },
+        {
+          "q": "Playing twins in Sinners earned this actor the Best Actor Oscar.",
+          "a": "Michael B. Jordan",
+          "alt": [
+            "Michael B Jordan",
+            "Jordan",
+            "Michael Jordan"
+          ]
+        },
+        {
+          "q": "Finish the Best Picture title. One Battle After ___.",
+          "a": "Another",
+          "alt": [
+            "One Battle After Another"
+          ]
+        },
+        {
+          "q": "She won Best Actress for playing Shakespeare’s grieving wife in Hamnet.",
+          "a": "Jessie Buckley",
+          "alt": [
+            "Buckley"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "On Stage",
+      "clues": [
+        {
+          "q": "This Puerto Rican star won Album of the Year, then headlined the Super Bowl a week later.",
+          "a": "Bad Bunny",
+          "alt": [
+            "Benito",
+            "Benito Antonio Martinez Ocasio"
+          ]
+        },
+        {
+          "q": "This “Poker Face” singer turned “Die With a Smile” into a salsa number at halftime.",
+          "a": "Lady Gaga",
+          "alt": [
+            "Gaga"
+          ]
+        },
+        {
+          "q": "She and her brother Finneas won Song of the Year for “Wildflower.”",
+          "a": "Billie Eilish",
+          "alt": [
+            "Billie",
+            "Eilish"
+          ]
+        },
+        {
+          "q": "Kendrick Lamar shared Record of the Year for “luther” with this three-letter artist.",
+          "a": "SZA"
+        },
+        {
+          "q": "This British singer with the last name of a college official won Best New Artist.",
+          "a": "Olivia Dean",
+          "alt": [
+            "Dean"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Family Movies",
+      "clues": [
+        {
+          "q": "Woody and Buzz faced competition from screen time in this fifth movie.",
+          "a": "Toy Story 5",
+          "alt": [
+            "Toy Story Five",
+            "Toy Story"
+          ]
+        },
+        {
+          "q": "This demigod was played by Dwayne Johnson in the live-action Moana.",
+          "a": "Maui"
+        },
+        {
+          "q": "In Pixar’s Hoppers, Mabel takes over a robotic version of this dam builder.",
+          "a": "Beaver"
+        },
+        {
+          "q": "The Super Mario ___ Movie took the brothers into space. Fill in the blank.",
+          "a": "Galaxy",
+          "alt": [
+            "Super Mario Galaxy",
+            "The Super Mario Galaxy Movie"
+          ]
+        },
+        {
+          "q": "Bonnie’s new tablet had this pond-inspired name in Toy Story 5.",
+          "a": "Lilypad",
+          "alt": [
+            "Lily pad"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Moon Trip",
+      "clues": [
+        {
+          "q": "In April, four astronauts flew around this celestial body without landing on it.",
+          "a": "The Moon",
+          "alt": [
+            "Moon",
+            "Luna"
+          ]
+        },
+        {
+          "q": "The crew splashed down off California in this ocean.",
+          "a": "Pacific Ocean",
+          "alt": [
+            "Pacific"
+          ]
+        },
+        {
+          "q": "NASA named this mission for a Greek goddess. Give the name and number.",
+          "a": "Artemis II",
+          "alt": [
+            "Artemis 2",
+            "Artemis Two"
+          ]
+        },
+        {
+          "q": "This Canadian astronaut joined three Americans on the flight.",
+          "a": "Jeremy Hansen",
+          "alt": [
+            "Hansen"
+          ]
+        },
+        {
+          "q": "The crew gave their Orion spacecraft this name meaning honesty and strong principles.",
+          "a": "Integrity"
+        }
+      ]
+    },
+    {
+      "name": "Big Birthdays",
+      "clues": [
+        {
+          "q": "This “hunny”-loving bear’s first book turned 100.",
+          "a": "Winnie the Pooh",
+          "alt": [
+            "Pooh",
+            "Pooh Bear",
+            "Winnie"
+          ]
+        },
+        {
+          "q": "The company behind the iPhone celebrated this many years in business.",
+          "a": "50",
+          "alt": [
+            "fifty"
+          ]
+        },
+        {
+          "q": "Pikachu helped this “catch ’em all” franchise celebrate 30 years.",
+          "a": "Pokémon",
+          "alt": [
+            "Pokemon"
+          ]
+        },
+        {
+          "q": "This numbered highway from Chicago to California turned 100. Get your kicks!",
+          "a": "Route 66",
+          "alt": [
+            "66",
+            "US 66",
+            "Route sixty six",
+            "sixty six"
+          ]
+        },
+        {
+          "q": "For Pikachu’s anniversary, two new games were announced. One was Winds. The other was this ocean word.",
+          "a": "Waves",
+          "alt": [
+            "Pokemon Waves"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Gone Viral",
+      "clues": [
+        {
+          "q": "For TikTok’s two-ingredient Japanese cheesecake, you stuck cookies into a tub of this tangy dairy food.",
+          "a": "Greek yogurt",
+          "alt": [
+            "yogurt",
+            "yoghurt"
+          ]
+        },
+        {
+          "q": "Instead of folding each dumpling, cooks stacked wrappers and filling like this Italian pasta dish.",
+          "a": "Lasagna",
+          "alt": [
+            "Lasagne"
+          ]
+        },
+        {
+          "q": "A sixth installment put this car-stealing game series on YouTube’s U.S. trending topics list.",
+          "a": "Grand Theft Auto",
+          "alt": [
+            "GTA",
+            "GTA VI",
+            "GTA 6"
+          ]
+        },
+        {
+          "q": "Google’s year in review called out squishy toys shaped like this food that comes in potsticker and wonton varieties.",
+          "a": "Dumplings",
+          "alt": [
+            "Dumpling"
+          ]
+        },
+        {
+          "q": "This internet horror setting of endless yellow rooms joined YouTube’s U.S. trending list.",
+          "a": "The Backrooms",
+          "alt": [
+            "Backrooms"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Save the Date",
+      "clues": [
+        {
+          "q": "Trick-or-treaters got to stay up late. Halloween landed on this weekend day.",
+          "a": "Saturday",
+          "alt": [
+            "Sat"
+          ]
+        },
+        {
+          "q": "The Lunar New Year ushered in the Fire version of this galloping animal.",
+          "a": "Horse",
+          "alt": [
+            "Fire Horse"
+          ]
+        },
+        {
+          "q": "On August 12, parts of Iceland and Spain saw the sun completely disappear during this event.",
+          "a": "Total solar eclipse",
+          "alt": [
+            "Solar eclipse",
+            "Eclipse"
+          ]
+        },
+        {
+          "q": "Thanksgiving in the U.S. fell on November 26. Christmas came this many days later.",
+          "a": "29",
+          "alt": [
+            "twenty nine",
+            "29 days"
+          ]
+        },
+        {
+          "q": "February and March both had a Friday the 13th. This was the only other month that did.",
+          "a": "November",
+          "alt": [
+            "Nov"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "USA at 250",
+      "clues": [
+        {
+          "q": "America celebrated its 250th birthday on the fourth day of this month.",
+          "a": "July",
+          "alt": [
+            "July 4",
+            "July fourth"
+          ]
+        },
+        {
+          "q": "The big birthday marked 250 years since Congress adopted this document.",
+          "a": "Declaration of Independence",
+          "alt": [
+            "Declaration"
+          ]
+        },
+        {
+          "q": "The U.S. Mint released five special designs for this 25-cent coin.",
+          "a": "Quarter",
+          "alt": [
+            "Quarter dollar"
+          ]
+        },
+        {
+          "q": "The celebration honored a vote taken in this Pennsylvania city, home of the Liberty Bell.",
+          "a": "Philadelphia",
+          "alt": [
+            "Philly"
+          ]
+        },
+        {
+          "q": "The official name for a 250th anniversary adds this four-letter prefix to “quincentennial.”",
+          "a": "Semi",
+          "alt": [
+            "Semiquincentennial"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2026 Wrapped",
+      "clues": [
+        {
+          "q": "This streaming service gave listeners their annual Wrapped recap in December.",
+          "a": "Spotify"
+        },
+        {
+          "q": "At No. 3 globally, this “Shake It Off” singer was the highest-ranked woman on the artist list.",
+          "a": "Taylor Swift",
+          "alt": [
+            "Taylor",
+            "Swift"
+          ]
+        },
+        {
+          "q": "This Canadian rapper behind “Hotline Bling” finished second on the global artist list.",
+          "a": "Drake"
+        },
+        {
+          "q": "This K-pop group put “Swim” in the global top five songs.",
+          "a": "BTS",
+          "alt": [
+            "Bangtan Boys"
+          ]
+        },
+        {
+          "q": "Djo’s song topped the global list. Finish its title, “End of ___.”",
+          "a": "Beginning",
+          "alt": [
+            "End of Beginning"
+          ]
+        }
+      ]
+    }
+  ],
+  "finals": [
+    {
+      "category": "Space Records",
+      "q": "April’s lunar crew broke the distance record set by this famously unlucky 1970 Apollo mission. Give its number.",
+      "a": "13",
+      "alt": [
+        "Apollo 13",
+        "Thirteen",
+        "Apollo XIII"
+      ]
+    },
+    {
+      "category": "Two Trophies",
+      "q": "In July, this country became the first to hold the men’s and women’s soccer World Cups at the same time.",
+      "a": "Spain",
+      "alt": [
+        "España",
+        "Espana"
+      ]
+    },
+    {
+      "category": "Calendar Quirk",
+      "q": "The first and last days of 2026 fell on the same weekday. Which one?",
+      "a": "Thursday",
+      "alt": [
+        "Thu",
+        "Thurs",
+        "Thur"
+      ]
+    },
+    {
+      "category": "Music Makers",
+      "q": "This Swedish hitmaker topped both of Spotify’s new global lists for songwriters and producers. His first and last names start with M.",
+      "a": "Max Martin",
+      "alt": [
+        "Martin"
+      ]
+    }
+  ]
+}

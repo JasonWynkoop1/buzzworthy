@@ -171,3 +171,28 @@ test('Apple TV bridge sends removal and reconnect snapshots for the correct phon
   assert.equal(stateFor(p1).me.id,p1);
   assert.equal(stateFor(p2).gone,true);
 });
+
+test('2026 Rewind selects a complete themed game even during an archive refresh', (t) => {
+  const g = run(t);
+  const archive = { ...house[0], id: 'archive-topic', selected: true };
+  g.packs.unshift(archive);
+  g.selectedPacks = new Set([archive.id]);
+  const toggle = () => action(g, 'togglePack', { pack: 'rewind2026' });
+  toggle();
+  assert.deepEqual([...g.selectedPacks], ['rewind2026']);
+  toggle();
+  assert.deepEqual([...g.selectedPacks], [archive.id]);
+  g.setEra('recent');
+  toggle();
+  g.setArchivePacks([archive], 42, g.archiveReqId);
+  assert.deepEqual([...g.selectedPacks], ['rewind2026']);
+  g.previewBoard();
+  g.start();
+  const rewind = pack('rewind2026');
+  assert.deepEqual(g.rounds.flat().map(c => c.name).sort(), rewind.categories.map(c => c.name).sort());
+  assert(rewind.finals.some(f => f.q === g.finalClue.q));
+  for (const clue of [...rewind.categories.flatMap(c => c.clues), ...rewind.finals]) {
+    const answers = [clue.a, ...(clue.alt || [])];
+    for (const answer of answers) assert(judge(answer, answers), answer);
+  }
+});

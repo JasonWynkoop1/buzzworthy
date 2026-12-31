@@ -113,9 +113,20 @@ class Game {
   }
 
   togglePack(id) {
-    if (this.phase !== 'lobby' || !this.packs.some((pk) => pk.id === id)) return;
-    if (this.selectedPacks.has(id)) this.selectedPacks.delete(id);
-    else this.selectedPacks.add(id);
+    const pack = this.packs.find((pk) => pk.id === id);
+    if (this.phase !== 'lobby' || !pack) return;
+    // A full themed game replaces the current mix. Tap again to restore it.
+    if (pack.standalone && !this.selectedPacks.has(id)) {
+      this.previousMix = this.selectedPacks;
+      this.selectedPacks = new Set([id]);
+    } else if (this.selectedPacks.has(id)) {
+      this.selectedPacks.delete(id);
+      if (pack.standalone && !this.selectedPacks.size && this.previousMix) {
+        this.selectedPacks = new Set(this.packs.filter((p) => this.previousMix.has(p.id)).map((p) => p.id));
+      }
+    } else {
+      this.selectedPacks.add(id);
+    }
     this.refreshDraft();
     this.touch();
   }
@@ -174,7 +185,9 @@ class Game {
     const hadArchiveOn = wasOn.size > 0;
     this.packs = packs.concat(this.packs.filter((pk) => !pk.id.startsWith('archive-')));
     for (const pid of [...this.selectedPacks]) if (pid.startsWith('archive-')) this.selectedPacks.delete(pid);
-    for (const pk of packs) if (hadArchiveOn ? wasOn.has(pk.id) : pk.selected) this.selectedPacks.add(pk.id);
+    // An archive refresh may finish after a themed game was selected.
+    const themed = this.packs.some((pk) => pk.standalone && this.selectedPacks.has(pk.id));
+    for (const pk of packs) if (hadArchiveOn ? wasOn.has(pk.id) : !themed && pk.selected) this.selectedPacks.add(pk.id);
     if (!this.selectedPacks.size) this.selectedPacks.add(packs[0].id);
     this.archiveSeason = season || null;
     this.refreshDraft();
