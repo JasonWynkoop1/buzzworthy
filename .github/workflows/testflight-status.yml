@@ -32,6 +32,13 @@ jobs:
               key.flush()
               os.environ["ASC_KEY_PATH"] = key.name
               app = get("apps", **{"filter[bundleId]":"com.buzzworthy.party.tv"})[0]["id"]
+              for entry in get("apps",limit=200):
+                  meta = entry["attributes"]
+                  if entry["id"]==app or "family" in meta["name"].lower() or "game night" in meta["name"].lower():
+                      print("App identity:",meta["name"],meta["bundleId"],entry["id"]==app)
+                      if entry["id"]!=app:
+                          for build in get("builds", **{"filter[app]":entry["id"],"sort":"-uploadedDate","limit":2}):
+                              print("Other build:",build["attributes"]["version"],build["attributes"]["uploadedDate"])
               builds = get("builds", **{"filter[app]":app,"sort":"-uploadedDate","limit":5})
               for b in builds:
                   a = b["attributes"]
