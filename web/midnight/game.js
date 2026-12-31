@@ -28,6 +28,7 @@ if(isPhone) localStorage.setItem(key,id);
 let channel, connected=false, lastSeen=0, lastView='', pending=null, bank, qr='', sound;
 const points = () => game.round>=9 ? 200 : 100;
 const ranking = () => [...game.players].sort((a,b)=>b.score-a.score);
+let armedTurn = null;
 const player = () => game.players.find(p=>p.id===id);
 const send = (event,payload) => {
   if(connected) channel.send({type:'broadcast',event,payload}).catch(()=>{});
@@ -36,7 +37,7 @@ function broadcast(){
   if(game.local) return;
   const {room,teams,phase,players,round,until,turn} = game;
   const card = game.deck[round];
-  send('view',{room,teams,phase,round,turn,players,until,now:Date.now(),
+  send('view',{stars:true,room,teams,phase,round,turn,players,until,now:Date.now(),
     deck:card ? {[round]:{q:card.q,category:card.category,choices:card.choices,
       correct:phase==='ask'?null:card.correct}} : {}});
 }
@@ -62,6 +63,7 @@ function receive({payload:m}){
   if(game.phase!=='ask'||m.turn!==game.turn||Date.now()>=game.until||![0,1,2,3].includes(m.pick))return;
   const p=game.players.find(p=>p.id===m.id);
   if(!p||p.pick!==null)return;
+  if(m.star===true && p.starRound===-1)p.starRound=game.round;
   p.pick=m.pick;
   if(game.players.every(p=>p.pick!==null)) reveal();
   else update();
@@ -115,7 +117,7 @@ function deal(){
     const card=game.bags[topic].pop(), choices=shuffle(card.choices);
     return {...card,choices,correct:choices.indexOf(card.choices[0])};
   });
-  game.players.forEach(p=>p.score=0);
+  game.players.forEach(p=>{p.score=0;p.starRound=-1;});
   game.round=0;
   ask();
 }
@@ -129,12 +131,12 @@ function ask(){
 function reveal(){
   if(game.phase!=='ask')return;
   game.phase='reveal';
-  for(const p of game.players)if(p.pick===game.deck[game.round].correct)p.score+=points();
+  for(const p of game.players)if(p.pick===game.deck[game.round].correct)p.score+=points()*(p.starRound===game.round?2:1);
   update();
 }
 function names(){
   return '<div class="names">'+ranking().map(p=>{
-    const label=escapeText(p.name);
+    const label=(game.phase==='reveal'&&p.starRound===game.round?'★ ':'')+escapeText(p.name);
     const lobby=game.phase==='lobby';
     const correct=game.phase==='reveal'&&p.pick===game.deck[game.round].correct;
     const score=lobby?'':'<b>'+p.score+'</b>';
@@ -192,8 +194,12 @@ function render(){
   }).join('');
   let footer='';
   if(isPhone){
-    footer='<h3>'+(open?(pick!==null?'Locked in · '+ 'ABCD'[pick]:pending?'Sending…':'Tap your answer'):
-      pick===card.correct?'Correct! +'+points():pick===null?'Time’s up':'Answer · '+ 'ABCD'[card.correct])+'</h3>'+
+    const starred=player().starRound===round;
+    const armed=armedTurn===game.turn;
+    const available=open && game.stars && pick===null && !pending && player().starRound===-1;
+    const starButton=available?btn('star',armed?'★ Double points on · Tap to cancel':'☆ Double this answer · Once per game','star','aria-pressed="'+armed+'"'):'';
+    footer=starButton+'<h3>'+(open?(pick!==null?(starred?'★ 2× locked · ':'Locked in · ')+ 'ABCD'[pick]:pending?'Sending…':'Tap your answer'):
+      pick===card.correct?'Correct! +'+points()*(starred?2:1):pick===null?'Time’s up':'Answer · '+ 'ABCD'[card.correct])+'</h3>'+
       '<p>'+escapeText(player().name)+' · '+player().score+' points</p>';
   }else if(open){
     footer='<div class="row">'+(local?'Write down A, B, C or D':players.filter(p=>p.pick!==null).length+' of '+players.length+' locked in')+btn('reveal','Reveal answer')+'</div>';
@@ -249,8 +255,9 @@ main.addEventListener('click',e=>{
   if(!button)return;
   const {do:action,id:pid,i}=button.dataset;
   if(isPhone){
+    if(action==='star'&&!pending){armedTurn=armedTurn===game.turn?null:game.turn;render();return;}
     if(action==='pick'&&!pending&&player()?.pick===null){
-      pending={id,turn:game.turn,pick:Number(i)};send('play',pending);render();
+      pending={id,turn:game.turn,pick:Number(i),star:armedTurn===game.turn};send('play',pending);render();
     }
     return;
   }

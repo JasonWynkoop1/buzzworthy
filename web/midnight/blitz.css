@@ -83,3 +83,11 @@ button.link{font-weight:600;text-decoration:underline;background:none;color:inhe
 .falling{position:absolute;left:50%;transform:translateX(-50%);font-size:15vmin;transition:top .15s linear}
 @media(max-width:800px){.drop{left:10vw}}
 @media(prefers-reduced-motion:reduce){.drop{display:none}}
+.star{border:2px solid var(--gold);color:var(--gold);background:var(--ink);font-size:.94em}
+.star[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+@media(max-height:740px) and (max-width:800px){
+  main{padding:12px 4vw}
+  .play{gap:9px}
+  .play h2{font-size:1.18em}
+  .choice{padding:.42em}
+}

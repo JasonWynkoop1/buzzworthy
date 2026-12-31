@@ -4,58 +4,6 @@ private let gold = Color(hex: "#FFDA69")
 private let plum = Color(hex: "#22133F")
 private let hues = [Color(hex: "#FF84B6"), Color(hex: "#86DFFF"), gold, Theme.mint]
 
-private struct NightSky: View {
-    var body: some View {
-        ZStack {
-            LinearGradient(colors: [Color(hex: "#0B0926"), plum, Color(hex: "#451C68"), Color(hex: "#AD467D")],
-                           startPoint: .top, endPoint: .bottom)
-            Canvas { context, size in
-                for i in 0..<160 {
-                    let x = CGFloat((i * 137) % 191) / 191 * size.width
-                    let y = CGFloat((i * i * 41) % 187) / 187 * size.height
-                    context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 3, height: 3)), with: .color(.white.opacity(0.45)))
-                }
-                for (i, center) in [CGPoint(x: 100,y: 210),CGPoint(x: size.width-80,y: 340),CGPoint(x: size.width/2,y: 45)].enumerated() {
-                    for j in 0..<52 {
-                        let a = CGFloat(j) * .pi / 26
-                        let length = CGFloat(100 + (j * 37) % 145)
-                        var line = Path()
-                        line.move(to: CGPoint(x: center.x + cos(a)*48, y: center.y + sin(a)*48))
-                        line.addLine(to: CGPoint(x: center.x + cos(a)*length, y: center.y + sin(a)*length))
-                        context.stroke(line, with: .color(hues[i].opacity(0.48)), style: StrokeStyle(lineWidth: 2, dash: [50,9,4,6,2,8]))
-                    }
-                }
-                for i in 0..<48 {
-                    let width = size.width/48
-                    let height = CGFloat(32 + (i * 71) % 96)
-                    let x = CGFloat(i)*width, y = size.height-height
-                    context.fill(Path(CGRect(x: x, y: y, width: width+1, height: height)), with: .color(Theme.ink))
-                    for j in 0..<Int(height/14) {
-                        let rect = CGRect(x: x + 7 + CGFloat((j+i)%3)*10, y: y+7+CGFloat(j)*14, width: 4, height: 6)
-                        context.fill(Path(rect), with: .color(gold.opacity(0.7)))
-                    }
-                }
-            }
-        }.ignoresSafeArea().accessibilityHidden(true)
-    }
-}
-
-private struct MirrorBall: View {
-    var body: some View {
-        Canvas { context, size in
-            let w = size.width/10
-            let colors = [Theme.mint, Color.white, Color.cyan, Color.indigo, Color.pink, gold]
-            for i in 0..<100 {
-                let r = CGRect(x: CGFloat(i%10)*w, y: CGFloat(i/10)*w, width: w-1, height: w-1)
-                context.fill(Path(r), with: .color(colors[(i*i/3 + i*7)%6]))
-            }
-        }
-        .clipShape(Circle()).overlay(Circle().stroke(.white, lineWidth: 3))
-        .shadow(color: Theme.mint, radius: 22)
-        .overlay(alignment: .topLeading) { Image(systemName: "sparkle").font(.system(size: 48)).foregroundColor(.white) }
-    }
-}
-
 private struct BlitzLogo: View {
     var body: some View {
         VStack(spacing: -15) {
@@ -134,7 +82,7 @@ struct BlitzView: View {
 
     var body: some View {
         ZStack {
-            NightSky()
+            NightSky(celebrating: match.phase == .finish || match.phase == .count, quiet: match.phase == .ask || match.phase == .reveal)
             if let problem = match.problem {
                 Text(problem)
             } else {
@@ -170,7 +118,12 @@ struct BlitzView: View {
             VStack(spacing: 30) {
                 Text("✦   NEW YEAR’S EVE  2026   ✦").font(Theme.title(27)).foregroundColor(Theme.mint)
                 BlitzLogo().padding(.vertical, 18)
-                Text("12 questions  •  Double points on the last three")
+                VStack(spacing: 6) {
+                    Text("12 questions  •  Double points on the last three")
+                    if !match.local {
+                        Text("★ Double one answer per game on your phone").font(Theme.body(27,.semibold)).foregroundColor(gold)
+                    }
+                }
                 HStack(spacing: 24) {
                     action(match.teams ? "Teams  ✓" : "Individuals  ✓", active: true) { match.toggleTeams() }
                     action("\(match.duration) seconds") { match.duration = match.duration == 20 ? 40 : 20 }
@@ -218,6 +171,9 @@ struct BlitzView: View {
                 let hit = match.phase == .reveal && p.pick == match.correct
                 let label = HStack(spacing: 8) {
                     if hit { Image(systemName: "checkmark.circle.fill") }
+                    if match.phase == .reveal && p.starRound == match.round {
+                        Image(systemName: "star.fill").foregroundColor(hit ? Theme.ink : gold)
+                    }
                     Text(p.name).lineLimit(1).minimumScaleFactor(0.62)
                     if !lobby { Text("\(p.score)").bold() }
                 }.font(Theme.body(27, .semibold)).padding(.horizontal, 10).frame(maxWidth: .infinity).frame(height: 57)
@@ -254,7 +210,14 @@ struct BlitzView: View {
                 }
             }
             if asking {
-                ProgressView(value: Double(match.seconds), total: Double(match.duration)).tint(Theme.mint)
+                GeometryReader { geo in
+                    ZStack(alignment:.leading) {
+                        Capsule().fill(.white.opacity(0.18))
+                        Capsule().fill(match.seconds <= 5 ? gold : Theme.mint)
+                            .frame(width:geo.size.width * CGFloat(match.seconds) / CGFloat(match.duration))
+                            .animation(reduced ? nil : .linear(duration:0.9),value:match.seconds)
+                    }
+                }.frame(height: 12)
                 HStack(spacing: 40) {
                     Text("\(match.seconds)s").font(Theme.display(50)).foregroundColor(match.seconds <= 5 ? gold : .white)
                     Text(match.local ? "Write down your answer" : match.online ? "\(match.locked) of \(match.entries.count) locked in" : "Reconnecting…")
@@ -277,6 +240,11 @@ struct BlitzView: View {
                 .frame(width: 74,height: 74).background(hues[i], in: RoundedRectangle(cornerRadius: 16))
             Text(match.choices[i]).font(Theme.body(42, .heavy)).lineLimit(2).minimumScaleFactor(0.75)
             Spacer()
+            if !asking && !match.local {
+                let votes = match.entries.filter { $0.pick == i }.count
+                Label(String(votes), systemImage: "person.fill").font(Theme.body(27,.bold))
+                    .accessibilityLabel("\(votes) votes")
+            }
             if hit { Image(systemName: "checkmark.circle.fill") }
         }.padding(.horizontal, 24).frame(height: 123)
         .foregroundColor(hit ? Theme.ink : .white)
@@ -294,25 +262,44 @@ struct BlitzView: View {
             }
             if !reduced {
                 Rectangle().fill(gold).frame(width: 6,height: 780).offset(x: -620)
-                MirrorBall().frame(width: 190,height: 190)
-                    .offset(x: -620,y: CGFloat(5-match.seconds)*72)
+                MirrorBall().frame(width: 300,height: 300)
+                    .offset(x: -620,y: CGFloat(5-match.seconds)*68)
                     .animation(.linear(duration: 0.95), value: match.seconds)
             }
         }
     }
 
     private var results: some View {
-        VStack(spacing: 40) {
-            MirrorBall().frame(width: 140,height: 140)
-            Text("Happy 2027!").font(Theme.title(57))
-            Text(match.winners).font(Theme.display(92)).lineLimit(1).minimumScaleFactor(0.4).foregroundColor(gold)
-            Text("First place  •  \(match.ranked.first?.score ?? 0) points").font(Theme.body(42,.heavy))
+        VStack(spacing: 30) {
+            Text("✦   HAPPY 2027   ✦").font(Theme.title(40)).foregroundColor(Theme.mint)
+            Text(match.winners).font(Theme.display(85)).lineLimit(1).minimumScaleFactor(0.4).foregroundColor(gold)
+                .shadow(color: .black, radius: 8, y: 6)
+            HStack(alignment:.bottom, spacing: 18) {
+                if match.entries.count > 1 { podiumPlace(1) }
+                podiumPlace(0)
+                if match.entries.count > 2 { podiumPlace(2) }
+            }.frame(height: 380, alignment: .bottom)
             roster
             HStack(spacing: 30) {
                 action("Play again") { match.start() }
                 action("Change players") { match.reset() }
                 action("Choose game", exit)
             }
-        }.frame(width: 1600).padding(.bottom, 46)
+        }.frame(width: 1550).padding(.bottom, 70)
+    }
+
+    private func podiumPlace(_ index: Int) -> some View {
+        let entry = match.ranked[index]
+        let place = match.ranked.filter { $0.score > entry.score }.count + 1
+        let color = [gold, Color(hex:"#A5E5FF"), Color(hex:"#FFAE93")][place-1]
+        return VStack(spacing: 12) {
+            if place == 1 { Image(systemName:"crown.fill").font(.system(size:48)).foregroundColor(gold) }
+            Text(entry.name).font(Theme.title(38)).lineLimit(1).minimumScaleFactor(0.57)
+            Text("\(entry.score) pts").font(Theme.body(36,.heavy)).foregroundColor(color)
+            Text("#\(place)").font(Theme.display(64)).foregroundColor(color)
+                .frame(maxWidth:.infinity).frame(height:CGFloat(240-place*48))
+                .background(LinearGradient(colors:[color.opacity(0.42),plum],startPoint:.top,endPoint:.bottom))
+                .overlay(Rectangle().stroke(color,lineWidth:3))
+        }.frame(width:400).shadow(color:plum,radius:7,y:5)
     }
 }

@@ -66,3 +66,7 @@ This browser game uses a separate Realtime room. Keep the host tab open. The fir
 In the Apple TV app, select Ball Drop Blitz at launch. The first button switches between individuals and teams. The timer switches between 20 and 40 seconds. Scan the TV code with one phone per entry or choose TV only for numbered seats and paper answers. Up to 12 entries can play. Press Play/Pause to start, reveal early or advance. Press Back during a match to return to the lobby with confirmation. The 10-second ball drop starts on command after the last reveal.
 
 The native host uses the bundled copy of the questions in `tvos/BuzzworthyTV/blitz.json`. Update both copies together.
+
+Each phone has a single star per match. Tap the star before choosing an answer to double that question's value. The star is spent when you submit, even if the answer is wrong. In the last three questions it makes a correct guess worth 400 points. TV-only paper games keep the normal 100/200 scoring.
+
+The two transparent TV stage renders can be rebuilt with Blender 5.3 from the repository root. Run `blender -b -P art/blitz.py -- ball` and `blender -b -P art/blitz.py -- city`. The app draws the firework trails at runtime and respects Reduce Motion.

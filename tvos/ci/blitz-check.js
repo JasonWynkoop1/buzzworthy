@@ -35,15 +35,33 @@ const waitFor = async check=>{
   const answer=require('../BuzzworthyTV/blitz.json').find(c=>c.q===card.q).choices[0];
   const pick=card.choices.indexOf(answer);
   assert(pick>=0);
-  await send({id:ids[0],turn:state.turn,pick});
+  assert.equal(state.stars,true);
+  await send({id:ids[0],turn:state.turn,pick,star:true});
   await delay(700);
   shot('question');
   await send({id:ids[1],turn:state.turn,pick:(pick+1)%4});
   await waitFor(()=>state.phase==='reveal');
-  assert.equal(state.players.find(p=>p.id===ids[0]).score,100);
+  assert.equal(state.players.find(p=>p.id===ids[0]).score,200);
   assert.equal(state.players.find(p=>p.id===ids[1]).score,0);
   await delay(600);
   shot('reveal');
+  for(let n=1;n<12;n++){
+    await waitFor(()=>state.phase==='ask' && state.round===n);
+    const c = state.deck[n];
+    const answer = require('../BuzzworthyTV/blitz.json').find(item=>item.q===c.q).choices[0];
+    const correct = c.choices.indexOf(answer);
+    // Request another star every round. Only the first one should count.
+    await send({id:ids[0],turn:state.turn,pick:correct,star:true});
+    await send({id:ids[1],turn:state.turn,pick:correct,star:n===11});
+  }
+  await waitFor(()=>state.phase==='count');
+  await delay(3800);
+  shot('countdown');
+  await waitFor(()=>state.phase==='finish');
+  assert.equal(state.players.find(p=>p.id===ids[0]).score,1600);
+  assert.equal(state.players.find(p=>p.id===ids[1]).score,1600);
+  await delay(700);
+  shot('podium');
   console.log('Blitz team check passed');
   process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1)});

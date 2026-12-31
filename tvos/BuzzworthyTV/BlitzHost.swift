@@ -13,12 +13,14 @@ final class BlitzHost: ObservableObject {
         var name: String
         var score = 0
         var pick: Int?
+        var starRound: Int?
     }
     struct Message: Decodable {
         let id: String
         var name: String?
         var join: Bool?
         var turn: String?
+        var star: Bool?
         var pick: Int?
     }
     enum Phase: String { case lobby, ask, reveal, count, finish }
@@ -147,6 +149,7 @@ final class BlitzHost: ObservableObject {
         guard phase == .ask, m.turn == turn, Date() < until,
               let pick = m.pick, choices.indices.contains(pick),
               let i = entries.firstIndex(where: { $0.id == m.id }), entries[i].pick == nil else { return }
+        if m.star == true && entries[i].starRound == nil { entries[i].starRound = round }
         entries[i].pick = pick
         if locked == entries.count { reveal() } else { publish() }
     }
@@ -159,7 +162,7 @@ final class BlitzHost: ObservableObject {
             if bags[topic]?.isEmpty != false { bags[topic] = cards.filter { $0.category == topic }.shuffled() }
             if let c = bags[topic]?.popLast() { deck.append(c) }
         }
-        for i in entries.indices { entries[i].score = 0 }
+        for i in entries.indices { entries[i].score = 0; entries[i].starRound = nil }
         round = 0
         ask()
     }
@@ -179,10 +182,19 @@ final class BlitzHost: ObservableObject {
     func reveal() {
         guard phase == .ask else { return }
         let answer = correct, value = points
-        for i in entries.indices where entries[i].pick == answer { entries[i].score += value }
+        for i in entries.indices where entries[i].pick == answer {
+            let bonus = entries[i].starRound == round
+            entries[i].score += bonus ? 2 * value : value
+        }
         phase = .reveal
         sound.play("correct")
         publish()
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-blitz-check") {
+            let delay = round == 0 ? 3.5 : 0.35
+            DispatchQueue.main.asyncAfter(deadline: .now()+delay) { [weak self] in self?.advance() }
+        }
+        #endif
     }
 
     func award(_ id: String) {
@@ -215,7 +227,7 @@ final class BlitzHost: ObservableObject {
         phase = .lobby
         deck = []
         round = 0
-        for i in entries.indices { entries[i].pick = nil; entries[i].score = 0 }
+        for i in entries.indices { entries[i].pick = nil; entries[i].score = 0; entries[i].starRound = nil }
         publish()
     }
 
@@ -243,7 +255,8 @@ final class BlitzHost: ObservableObject {
         lastSent = Date()
         guard !local, online else { return }
         let players: [[String: Any]] = entries.map { p in
-            ["id": p.id, "name": p.name, "score": p.score, "pick": (p.pick as Any?) ?? NSNull()]
+            ["id": p.id, "name": p.name, "score": p.score, "pick": (p.pick as Any?) ?? NSNull(),
+             "starRound": p.starRound ?? -1]
         }
         var visible: [String: Any] = [:]
         if let card {
@@ -251,7 +264,7 @@ final class BlitzHost: ObservableObject {
             if phase != .ask { item["correct"] = correct }
             visible[String(round)] = item
         }
-        send("view", ["room": room, "teams": teams, "phase": phase.rawValue, "round": round,
+        send("view", ["stars": true, "room": room, "teams": teams, "phase": phase.rawValue, "round": round,
                       "turn": turn, "players": players, "deck": visible, "duration": duration,
                       "until": until.timeIntervalSince1970 * 1000, "now": Date().timeIntervalSince1970 * 1000])
     }

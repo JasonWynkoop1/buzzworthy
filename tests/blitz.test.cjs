@@ -39,11 +39,11 @@ test('five matches use all questions once and score each entry once per turn', (
       assert.equal(card.choices[card.correct],bank.find(c=>c.q===card.q).choices[0]);
       run(`receive({payload:{id,turn:'old',pick:0}})`);
       assert.equal(run('player().pick'),null);
-      run(`receive({payload:{id,turn:game.turn,pick:game.deck[game.round].correct}});
+      run(`receive({payload:{id,turn:game.turn,star:${match%2===1},pick:game.deck[game.round].correct}});
            receive({payload:{id,turn:game.turn,pick:(game.deck[game.round].correct+1)%4}});
            reveal();reveal();`);
     }
-    assert.equal(run('player().score'),1500);
+    assert.equal(run('player().score'),match%2===1 ? 1600 : 1500);
     assert.equal(run('game.players[1].score'),0);
   }
   assert.equal(seen.size,60);
