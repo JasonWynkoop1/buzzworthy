@@ -8,7 +8,6 @@ function normalizePack(id, data) {
     title: String(data.title || id),
     description: String(data.description || ''),
     selected: data.selected !== false,
-    standalone: data.standalone === true,
     easy: data.easy === true,
     categories: (data.categories || []).filter((c) => c.name && Array.isArray(c.clues) && c.clues.length >= 5),
     finals: (data.finals || []).filter((fin) => fin.q && fin.a),

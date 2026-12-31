@@ -52,3 +52,11 @@ The JavaScript bridge test does not replace a signed Apple TV build, a tvOS
 simulator game, or a real TV/iPhone multiplayer check. Run the Apple TV build
 and simulator workflow before releasing tvOS changes; TestFlight is a
 separate release step.
+
+## Ball Drop Blitz
+
+Open [Ball Drop Blitz](https://buzzworthy-one.vercel.app/blitz) in a browser on the shared screen. Choose Individuals or Teams before scanning. Each player or team uses one phone. For paper answers, select Play without phones, enter names and tap each correct entry after the reveal. Tap again to undo.
+
+The host advances the game on the shared screen. Each of 12 questions stays open for up to 20 seconds. The first nine are worth 100 points each and the last three are worth 200. Start the ball drop triggers a 10-second celebration at any time of day. Play again keeps the roster and draws fresh questions for five games total.
+
+This browser game uses a separate Realtime room. Keep the host tab open. The first answer in each entry of `web/midnight/questions.json` is correct. The game shuffles choices before showing them.
