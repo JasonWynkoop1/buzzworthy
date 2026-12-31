@@ -23,7 +23,7 @@ jobs:
         run: |
           APP=$(find ~/Library/Developer/Xcode/DerivedData -name BuzzworthyTV.app -path '*Release-appletvos*' | head -1)
           ls "$APP"
-          for f in shim.js judge.js game.js rules.js archive.js hub.js BlitzSkyline.png BlitzCrystal.png blitz.json default.json general.json Unbounded-Black.ttf Outfit-Regular.ttf theme.m4a Assets.car; do test -e "$APP/$f" || { echo "missing $f"; exit 1; }; done
+          for f in shim.js judge.js game.js rules.js archive.js hub.js BlitzSkyline.png BlitzCrystal.png BlitzDrop.mp4 blitz.json default.json general.json Unbounded-Black.ttf Outfit-Regular.ttf theme.m4a Assets.car; do test -e "$APP/$f" || { echo "missing $f"; exit 1; }; done
 
   protocol:
     runs-on: ubuntu-latest
@@ -70,6 +70,8 @@ jobs:
           CODE=$(grep -o 'BLITZ_ROOM [A-Z]*' blitzlog.txt | head -1 | awk '{print $2}')
           test -n "$CODE"
           (cd ci && npm install --no-save @supabase/supabase-js@2 >/dev/null && node blitz-check.js "$CODE")
+          grep -q "BLITZ_ART BlitzSkyline" blitzlog.txt
+          grep -q "BLITZ_ART BlitzCrystal" blitzlog.txt
           xcrun simctl terminate booted com.buzzworthy.party.tv
           xcrun simctl launch --console booted com.buzzworthy.party.tv -classic > applog.txt 2>&1 &
           for i in $(seq 1 60); do grep -q BUZZWORTHY_ROOM applog.txt && break; sleep 1; done

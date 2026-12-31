@@ -1,4 +1,20 @@
 import SwiftUI
+import UIKit
+
+private enum StageArt {
+    static let city = load("BlitzSkyline")
+    static let crystal = load("BlitzCrystal")
+
+    private static func load(_ name: String) -> UIImage {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "png"),
+              let image = UIImage(contentsOfFile: url.path) else {
+            NSLog("BLITZ_MISSING_ART %@", name)
+            return UIImage(systemName: "sparkles") ?? UIImage()
+        }
+        NSLog("BLITZ_ART %@", name)
+        return image
+    }
+}
 
 /// Static Blender renders stay cached. The only per-frame work is the firework paths.
 struct NightSky: View {
@@ -38,7 +54,7 @@ struct NightSky: View {
                     }
                 }
             }.opacity(quiet ? 0.26 : 0.9)
-            Image("BlitzSkyline").resizable().scaledToFit()
+            Image(uiImage: StageArt.city).resizable().scaledToFit()
                 .frame(maxWidth: .infinity).opacity(quiet ? 0.62 : 1)
             if quiet {
                 LinearGradient(colors: [.clear, Color.black.opacity(0.46)], startPoint:.top, endPoint:.bottom)
@@ -71,7 +87,7 @@ struct NightSky: View {
 
 struct MirrorBall: View {
     var body: some View {
-        Image("BlitzCrystal").resizable().scaledToFit()
+        Image(uiImage: StageArt.crystal).resizable().scaledToFit()
             .shadow(color: Theme.mint.opacity(0.66), radius: 20)
             .overlay(alignment: .topLeading) {
                 Image(systemName:"sparkle").font(.system(size:40)).foregroundColor(.white)

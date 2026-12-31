@@ -89,7 +89,7 @@ struct BlitzView: View {
                 switch match.phase {
                 case .lobby: lobby
                 case .ask, .reveal: question
-                case .count: countdown
+                case .count: BlitzDrop(seconds: match.seconds)
                 case .finish: results
                 }
             }
@@ -251,22 +251,6 @@ struct BlitzView: View {
         .background(hit ? Theme.mint : plum, in: RoundedRectangle(cornerRadius: 24))
         .overlay(RoundedRectangle(cornerRadius: 24).stroke(hues[i],lineWidth: 3))
         .opacity(asking || hit ? 1 : 0.58)
-    }
-
-    private var countdown: some View {
-        ZStack {
-            VStack(spacing: 25) {
-                Text("THE BALL DROP").font(Theme.title(48))
-                Text("\(match.seconds)").font(Theme.display(300)).foregroundColor(gold)
-                Text("Here comes 2027!").font(Theme.title(50))
-            }
-            if !reduced {
-                Rectangle().fill(gold).frame(width: 6,height: 780).offset(x: -620)
-                MirrorBall().frame(width: 300,height: 300)
-                    .offset(x: -620,y: CGFloat(5-match.seconds)*68)
-                    .animation(.linear(duration: 0.95), value: match.seconds)
-            }
-        }
     }
 
     private var results: some View {

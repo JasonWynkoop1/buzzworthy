@@ -70,3 +70,5 @@ The native host uses the bundled copy of the questions in `tvos/BuzzworthyTV/bli
 Each phone has a single star per match. Tap the star before choosing an answer to double that question's value. The star is spent when you submit, even if the answer is wrong. In the last three questions it makes a correct guess worth 400 points. TV-only paper games keep the normal 100/200 scoring.
 
 The two transparent TV stage renders can be rebuilt with Blender 5.3 from the repository root. Run `blender -b -P art/blitz.py -- ball` and `blender -b -P art/blitz.py -- city`. The app draws the firework trails at runtime and respects Reduce Motion.
+
+The native finale plays a 10-second Blender sequence with an original instrumental cue. The app overlays the authoritative game clock. Reduce Motion uses a still crystal and the same live clock. To render the source frames, set BLITZ_FRAMES to a writable directory and run `blender -b -P art/blitz.py -- drop`. Encode frame0001.jpg through frame0240.jpg at 24 fps with H.264 and stereo AAC. The music is included in BlitzDrop.mp4.

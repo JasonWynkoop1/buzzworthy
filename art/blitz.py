@@ -72,6 +72,7 @@ def assemble():
     mesh.polygons.foreach_set('material_index',indexes)
     obj = bpy.data.objects.new('Blitz',mesh)
     scene.collection.objects.link(obj)
+    return obj
 
 def ball():
     camera((0,-8,.6),(0,0,0),2.16)
@@ -164,11 +165,14 @@ def city():
             z=-random.random()**2*1.4
             a=x*.1+random.uniform(-.16,.16)
             polygon([(a,-3.1,z),(a+w,-3.1,z),(a+w,-3.1,z+.012),(a,-3.1,z+.012)],color)
-    assemble()
     scene.render.filepath=str(out/'BlitzSkyline.png')
+    return assemble()
 
 
-if sys.argv[-1]=='ball':
+if sys.argv[-1]=='drop':
+    exec(Path(__file__).with_name('drop.py').read_text())
+    raise SystemExit(0)
+elif sys.argv[-1]=='ball':
     ball()
 else:
     city()
