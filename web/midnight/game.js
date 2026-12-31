@@ -12,9 +12,7 @@ const shuffle = values => {
   }
   return out;
 };
-const ball = '<svg class="ball" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="orb"><circle cx="50" cy="50" r="48"/></clipPath></defs><g clip-path="url(#orb)">'+
-  Array.from({length:64},(_,i)=>'<rect x="'+(i%8*13)+'" y="'+(Math.floor(i/8)*13)+'" width="12" height="12" fill="'+['#82edff','#c6f8ff','#fff','#75afd9','#c498ff','#6debd9','#fff'][i*(i+3)%7]+'"/>').join('')+
-  '</g><circle cx="50" cy="50" r="48" fill="none" stroke="#fff" stroke-width="3"/><path fill="white" d="M30 0L35 24L60 30L35 35L30 60L25 35L0 30L25 24Z"/></svg>';
+const ball = '<img class="ball" src="/midnight/BlitzCrystal.png" alt="">';
 const logo = '<h1 class="title" aria-label="Ball Drop Blitz">BALL DR'+ball+'P<strong>BLITZ</strong></h1>';
 const btn = (action,label,cls='light',attrs='') => '<button class="'+cls+'" data-do="'+action+'" '+attrs+'>'+label+'</button>';
 const nameForm = label => '<form><input aria-label="'+label+'" placeholder="'+label+'" maxlength="18" required autocomplete="off"><button type="submit">'+(isPhone?'Join':'Add')+'</button></form>';
@@ -75,7 +73,9 @@ function phoneView({payload:v}){
   receivedAt=Date.now();
   if(statusLine.textContent.startsWith('Waiting for the TV'))statusLine.textContent='';
   lastSeen=v.now;
-  const snapshot=JSON.stringify({...v,now:0});
+  // A teammate locking in should never replace another phone's buttons mid-tap.
+  const visiblePlayers=v.phase==='ask'?v.players.filter(p=>p.id===id):v.players;
+  const snapshot=JSON.stringify({...v,players:visiblePlayers,now:0});
   if(snapshot===lastView)return;
   const input=main.querySelector('input');
   const draft=input?.value;
@@ -188,7 +188,9 @@ function render(){
   const card=game.deck[round], open=phase==='ask', pick=player()?.pick;
   const choices=card.choices.map((a,i)=>{
     const cls='choice '+(open?(pick===i?'selected':''):(i===card.correct?'right':'faded'));
-    const label='<b>'+('ABCD'[i])+'</b>'+escapeText(a)+(!open&&i===card.correct?' ✓':'');
+    const votes=!open&&!local ? players.filter(p=>p.pick===i).length : 0;
+    const tally=votes?'<small class="votes">'+votes+(votes===1?' vote':' votes')+'</small>':'';
+    const label='<b>'+('ABCD'[i])+'</b>'+escapeText(a)+(!open&&i===card.correct?' ✓':'')+tally;
     return isPhone&&open ? btn('pick',label,cls,'data-i="'+i+'" '+(pick!==null||pending?'disabled':'')):
       '<div class="'+cls+'">'+label+'</div>';
   }).join('');
@@ -197,10 +199,13 @@ function render(){
     const starred=player().starRound===round;
     const armed=armedTurn===game.turn;
     const available=open && game.stars && pick===null && !pending && player().starRound===-1;
-    const starButton=available?btn('star',armed?'★ Double points on · Tap to cancel':'☆ Double this answer · Once per game','star','aria-pressed="'+armed+'"'):'';
-    footer=starButton+'<h3>'+(open?(pick!==null?(starred?'★ 2× locked · ':'Locked in · ')+ 'ABCD'[pick]:pending?'Sending…':'Tap your answer'):
+    const starButton=available?btn('star',armed?'★ Playing for '+(points()*2)+' pts · Tap to cancel':'☆ Double this answer · Once per game','star','aria-pressed="'+armed+'"'):'';
+    const place=players.filter(p=>p.score>player().score).length+1;
+    const tied=players.some(p=>p.id!==id && p.score===player().score);
+    const rank=!open && players.length>1?'<strong class="rank">'+(tied?'Tied for ':'')+'#'+place+'</strong>':'';
+    footer=starButton+'<h3 role="status">'+(open?(pick!==null?(starred?'★ 2× locked · ':'Locked in · ')+ 'ABCD'[pick]:pending?'Sending…':'Tap your answer'):
       pick===card.correct?'Correct! +'+points()*(starred?2:1):pick===null?'Time’s up':'Answer · '+ 'ABCD'[card.correct])+'</h3>'+
-      '<p>'+escapeText(player().name)+' · '+player().score+' points</p>';
+      '<p>'+rank+escapeText(player().name)+' · '+player().score+' points</p>';
   }else if(open){
     footer='<div class="row">'+(local?'Write down A, B, C or D':players.filter(p=>p.pick!==null).length+' of '+players.length+' locked in')+btn('reveal','Reveal answer')+'</div>';
   }else{

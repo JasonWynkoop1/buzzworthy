@@ -91,3 +91,7 @@ button.link{font-weight:600;text-decoration:underline;background:none;color:inhe
   .play h2{font-size:1.18em}
   .choice{padding:.42em}
 }
+.votes{margin-left:auto;white-space:nowrap;font-size:.72em}
+.rank{color:var(--gold);padding-right:.55em}
+.choice.right{animation:reveal .35s ease-out}
+@keyframes reveal{from{transform:scale(.96)}to{transform:scale(1)}}
