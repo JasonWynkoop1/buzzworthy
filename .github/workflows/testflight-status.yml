@@ -1,0 +1,43 @@
+name: Check TestFlight availability
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install pyjwt cryptography
+      - name: Read recent Buzzworthy builds
+        working-directory: tvos/ci
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          python3 - <<'PY'
+          import os, re, tempfile, textwrap
+          from asc import call
+          def get(path, **params):
+              status, result = call("GET", "/v1/" + path, params=params)
+              if status != 200:
+                  raise SystemExit(f"{status} {result.get('errors', [{}])[0].get('detail', 'Request failed')}")
+              return result["data"]
+          with tempfile.NamedTemporaryFile(mode="w") as key:
+              raw = re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", os.environ.pop("ASC_KEY_P8"))
+              body = re.sub(r"[^A-Za-z0-9+/=]", "", raw)
+              key.write("-----BEGIN PRIVATE KEY-----\n" + textwrap.fill(body,64) + "\n-----END PRIVATE KEY-----\n")
+              key.flush()
+              os.environ["ASC_KEY_PATH"] = key.name
+              app = get("apps", **{"filter[bundleId]":"com.buzzworthy.party.tv"})[0]["id"]
+              for b in get("builds", **{"filter[app]":app,"sort":"-uploadedDate","limit":3}):
+                  a = b["attributes"]
+                  detail = get("builds/"+b["id"]+"/buildBetaDetail")["attributes"]
+                  print("TestFlight build", a["version"], a["processingState"], detail["internalBuildState"], "expired", a["expired"])
+              for group in get("apps/"+app+"/betaGroups"):
+                  g=group["attributes"]
+                  if g["isInternalGroup"]:
+                      print("Internal group automatic distribution:",g.get("hasAccessToAllBuilds"))
+          PY
